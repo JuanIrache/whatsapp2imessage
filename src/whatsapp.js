@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import makeWASocket, { useMultiFileAuthState, DisconnectReason, downloadMediaMessage, normalizeMessageContent } from '@whiskeysockets/baileys';
-import QRCode from 'qrcode';
+import { pairingQr } from './pairing-qr.js';
 import { extractContent } from './core.js';
 import { collectMedia } from './media.js';
 import { ContactNames } from './contact-names.js';
@@ -13,9 +13,9 @@ const quiet = { level: 'silent', trace() {}, debug() {}, info() {}, warn() {}, e
 export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onHistory = () => {},
   useMacContacts = false, countryCode = '' }) {
   const authDir = path.join(dir, 'whatsapp-auth');
-  const qrFile = path.join(dir, 'pairing.png');
+  const pairing = pairingQr(dir);
   await fs.mkdir(authDir, { recursive: true, mode: 0o700 });
-  await fs.rm(qrFile, { force: true });
+  await pairing.clear();
   const { state, saveCreds } = await useMultiFileAuthState(authDir);
   let current = null;
   let connected = false;
@@ -42,23 +42,15 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
     instance.ev.on('creds.update', () => saveCreds().catch(err => console.error('Credential save failed:', err.message)));
     instance.ev.on('connection.update', async update => {
       if (instance !== current) return;
-      if (update.qr) {
-        try {
-          await QRCode.toFile(qrFile + '.tmp', update.qr, { type: 'png', width: 600, mode: 0o600 });
-          await fs.chmod(qrFile + '.tmp', 0o600);
-          await fs.rename(qrFile + '.tmp', qrFile);
-          console.log('WhatsApp pairing QR updated:', qrFile, '(copy securely over SSH)');
-          if (process.stdout.isTTY) console.log(await QRCode.toString(update.qr, { type: 'terminal', small: true }));
-        } catch (err) { console.error('QR generation failed:', err.message); }
-      }
+      if (update.qr) await pairing.update(update.qr);
       if (update.connection === 'open') {
         connected = true;
-        await fs.rm(qrFile, { force: true });
+        await pairing.clear();
         console.log('WhatsApp connected');
       }
       if (update.connection === 'close') {
         connected = false;
-        await fs.rm(qrFile, { force: true });
+        await pairing.clear();
         const status = update.lastDisconnect?.error?.output?.statusCode;
         if (status === DisconnectReason.loggedOut) {
           console.error('WhatsApp logged out. Stop the service and remove the saved auth directory to pair again.');

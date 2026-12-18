@@ -11,10 +11,20 @@ Never interact with this system when doing so could distract you from driving. C
 ## Why use it?
 
 - **Listen and reply through iMessage.** Bring WhatsApp chats and groups into a compatible car's messaging interface.
+- **Reply quickly.** Dictate a reply in the car and the bridge sends it back to the WhatsApp chat. When several chats are recent, you can choose the recipient.
 - **No per-message SMS fees.** If you already have an iPhone, a Mac you can leave running and internet access, the bridge uses your existing devices and accounts. Electricity and internet still cost money.
 - **Choose how media is handled.** Forward supported attachments, send readable notices, transcribe voice memos locally or describe photos with a local vision model. Availability and playback depend on the receiving device.
 - **Start conversations.** Ask for common contacts or search by name, then select a recipient. When several chats are recent, the bridge can ask which one you meant.
 - **Control when it runs.** Use iPhone Shortcuts with Bluetooth and location events, or simpler on/off commands. Optional driving confirmations make it easier to find the conversation in the car.
+
+## Limitations
+
+- Replies go to the last forwarded conversation by default. When several chats arrive close together, the bridge asks you to choose. Voice recognition can mishear names and letters.
+- Starting a conversation or selecting a recipient takes extra steps. Contact lists can be long, names can be missing or duplicated, and the interface can feel clunky in the car.
+- Media support varies by format and device. Tesla may read only the text notice. Attachments, voice transcription and image descriptions need extra setup or may be unavailable.
+- Your iPhone can show many extra notifications and duplicate-looking messages. Driving confirmations, notices and attachments can each create a message.
+- The Mac must stay awake, signed in and online. WhatsApp, Messages and BlueBubbles can disconnect, and messages may be delayed or lost.
+- Transcriptions and image descriptions can be wrong. Rate limits and timeouts can also suppress messages. Test while parked and check the actual WhatsApp chat if delivery is uncertain.
 
 ## Before you start
 
@@ -37,13 +47,30 @@ For the clearest experience, create a separate Apple Account with an email addre
 
 The display name comes from your iPhone contact card. The secondary email is the bridge's address; your iPhone's own sender handle goes in `IMESSAGE_ADDRESS`.
 
-## 1. Set up BlueBubbles
+## 1. Install BlueBubbles
 
-Install BlueBubbles Server and follow its permissions prompts. Grant Full Disk Access and Automation permissions when requested. In its connection settings, set and save a strong server password. Note its local port, usually `1234`. Keep the API private. A public tunnel is unnecessary when both apps run on the same Mac.
+BlueBubbles sends iMessages from the Mac. Start by signing into Messages with the secondary account described above, and confirm a manual message reaches your iPhone.
 
-## 2. Configure the bridge
+1. On the Mac, open the [BlueBubbles installation guide](https://bluebubbles.app/install/). Follow its **Server Installation** link to the server's GitHub page and download the macOS `.dmg`.
+2. In Finder, open the downloaded disk image, drag BlueBubbles to **Applications**, eject the disk image, and open BlueBubbles from Applications.
+3. Follow the setup wizard. Grant **Full Disk Access** when requested. Review any other permission prompts before granting them. Accessibility is optional for basic operation according to the BlueBubbles guide.
+4. Follow BlueBubbles' notification setup if prompted. Its guide also links to a manual setup option. This bridge runs on the same Mac and does not need a public tunnel.
+5. In the connection settings, set a strong server password and save it. Note the local port, commonly `1234`. Keep the server running and its API private.
 
-In Terminal, from the project directory
+## 2. Install Node.js and configure the bridge
+
+Install Node.js from the [official download page](https://nodejs.org/en/download). Choose a release compatible with your macOS version. The bridge requires Node.js 20 or newer. Open **Terminal** from Applications → Utilities and check
+
+```sh
+node --version
+npm --version
+```
+
+If either command is missing, finish installing Node.js and reopen Terminal.
+
+Download the bridge repository from its GitHub page using **Code → Download ZIP**, then extract it in a folder you can find. Alternatively, copy the HTTPS URL from **Code** and run `git clone` followed by that URL in Terminal. If macOS prompts to install command-line tools for Git, follow the prompt or use the ZIP download.
+
+In Terminal, change into the extracted repository folder. You can type `cd ` with a space, drag the folder from Finder into Terminal, then press Return. Run the following commands from that folder
 
 ```sh
 npm ci
@@ -70,15 +97,13 @@ In **System Preferences → Security & Privacy → Privacy → Full Disk Access*
 
 Messages stored only in Apple's binary `attributedBody` field are skipped with a warning. The database schema is undocumented and may change. The bridge cannot read messages while the Mac sleeps.
 
-Disable the **New Messages** webhook in BlueBubbles if you previously configured it. BlueBubbles remains responsible for sending iMessages.
-
 ## 3. Pair WhatsApp
 
 ```sh
 npm start
 ```
 
-Scan the terminal QR using **WhatsApp → Settings → Linked Devices → Link a Device**. The current QR is also written to `data/pairing.png` while pairing. It expires quickly. Wait for `WhatsApp connected`.
+On macOS, the bridge opens the current pairing QR in Preview each time it refreshes. Scan it with **WhatsApp → Settings → Linked Devices → Link a Device**. The QR expires quickly, so use the newest window. The current image is also saved temporarily to `data/pairing.png` for manual access. Keep it private. Wait for `WhatsApp connected`.
 
 Send `!t ON` from your iPhone to the bridge's **separate Apple Account email**. The terminal should report `Driving mode: ON`. Send a WhatsApp to the linked account from another account to test forwarding. Reply normally to send to the latest forwarded chat.
 
@@ -249,6 +274,8 @@ On an older Intel Mac, building llama.cpp depends on your Xcode toolchain and th
 
 ## 4. Automate driving mode
 
+Forwarding only happens while driving mode is enabled. This keeps everyday WhatsApp activity from filling your iPhone with messages. The bridge can stay running at home while forwarding is off.
+
 Create personal automations in **Shortcuts → Automation** on the iPhone. Select **Run Immediately** and use **Send Message** to the bridge Apple Account email.
 
 For Bluetooth and home location together, use these four automations
@@ -301,7 +328,7 @@ Reinstall after moving the project or changing the Node executable. Do not run `
 
 ## Troubleshooting
 
-- **No QR or pairing fails** — stop other bridge instances, run `npm start` interactively and scan the freshly generated QR from Linked Devices. To re-pair after logout, stop the bridge and remove only `data/whatsapp-auth`.
+- **No QR or pairing fails** — stop other bridge instances, run `npm start` interactively and scan the latest QR opened in Preview from Linked Devices. If Preview did not open, open `data/pairing.png` in Finder. To re-pair after logout, stop the bridge and remove only `data/whatsapp-auth`.
 - **BlueBubbles HTTP 401** — check the server password in `.env`. A bare request to `/api/v1/ping` without a password normally returns 401.
 - **Connection refused** — check that BlueBubbles is running and the URL and port match its local settings.
 - **Database access error** — check Full Disk Access for the process actually running the bridge. Check that the logged-in user owns the Messages session.
