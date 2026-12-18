@@ -344,3 +344,10 @@ npm test
 ```
 
 Tests use synthetic data. Live Apple, WhatsApp and Tesla behavior depends on your devices and accounts.
+
+
+## License
+
+This project is licensed under the [Apache License 2.0](LICENSE). You may use, modify and distribute it under those terms, including commercially. The license includes a limited contributor patent grant and a warranty disclaimer.
+
+Dependencies and optional model weights retain their own licenses. Check their terms and preserve required notices when redistributing them. Names and trademarks belong to their respective owners.
