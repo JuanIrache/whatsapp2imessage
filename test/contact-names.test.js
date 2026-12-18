@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { ContactNames } from '../src/contact-names.js';
+import { MacContacts, phoneKey } from '../src/mac-contacts.js';
+
+test('prefers saved names and keeps aliases across partial updates and restarts', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bridge-names-'));
+  try {
+    const names = new ContactNames(dir);
+    names.update([{ id: '123@lid', phoneNumber: '34100000123@s.whatsapp.net', name: 'Joe plumber', notify: 'Joe Smith' }]);
+    names.update([{ id: '123@lid', notify: 'Joseph' }]);
+    assert.equal(names.resolve('34100000123@s.whatsapp.net'), 'Joe plumber');
+    assert.equal(new ContactNames(dir).resolve('123@lid'), 'Joe plumber');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('Mac Contacts matches phone numbers and rejects ambiguous matches', async () => {
+  const contacts = new MacContacts('34', async () => ({ stdout: JSON.stringify([
+    { name: 'Joe plumber', phones: ['100 000 123'] },
+    { name: 'One', phones: ['+34 000 000 456'] }, { name: 'Two', phones: ['+34 000 000 456'] }
+  ]) }));
+  await contacts.refresh();
+  assert.equal(contacts.lookup('34100000123@s.whatsapp.net'), 'Joe plumber');
+  assert.equal(contacts.lookup('34000000456@s.whatsapp.net'), '');
+  assert.equal(phoneKey('123@lid', '34'), '');
+  assert.equal(phoneKey('600123456'), '');
+});

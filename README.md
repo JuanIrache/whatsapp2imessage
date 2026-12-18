@@ -1,0 +1,319 @@
+# WhatsApp to iMessage Bridge
+
+**Bring your WhatsApp conversations to the messaging systems you already use.** This personal Mac bridge forwards WhatsApp messages to your iPhone as iMessages and routes your replies back to the right WhatsApp chat. With Tesla's Bluetooth messaging enabled, you can have messages read aloud and dictate replies through the car's existing interface.
+
+## ⚠️ Important safety and privacy warning
+
+Use this entirely at your own risk. There are no guarantees of delivery, correct transcription, recipient selection or compatibility. A misunderstood voice command could send an inappropriate comment to your mother-in-law, your boss or an entire family group. Messages and media may contain sensitive information.
+
+Never interact with this system when doing so could distract you from driving. Configure and test it while parked, verify recipients before sending, and follow local laws and your vehicle's safety guidance. Keep the bridge private and disable it whenever you are unsure. WhatsApp and BlueBubbles integrations are unofficial and may break or lead to account restrictions.
+
+## Why use it?
+
+- **Listen and reply through iMessage.** Bring WhatsApp chats and groups into a compatible car's messaging interface.
+- **No per-message SMS fees.** If you already have an iPhone, a Mac you can leave running and internet access, the bridge uses your existing devices and accounts. Electricity and internet still cost money.
+- **Choose how media is handled.** Forward supported attachments, send readable notices, transcribe voice memos locally or describe photos with a local vision model. Availability and playback depend on the receiving device.
+- **Start conversations.** Ask for common contacts or search by name, then select a recipient. When several chats are recent, the bridge can ask which one you meant.
+- **Control when it runs.** Use iPhone Shortcuts with Bluetooth and location events, or simpler on/off commands. Optional driving confirmations make it easier to find the conversation in the car.
+
+## Before you start
+
+- A Mac signed into a macOS user account with Messages activated.
+- [BlueBubbles Server](https://bluebubbles.app/install/) running on the Mac.
+- A separate Apple Account for the bridge in Messages. Keep your normal Apple Account on your iPhone. See the setup below.
+- Node.js 20 or newer. Node 22 LTS is a good choice for an Intel Mac running Monterey.
+- WhatsApp on your phone. The bridge links as a companion using the unofficial Baileys library.
+
+## Set up the secondary iMessage account
+
+For the clearest experience, create a separate Apple Account with an email address you control and call its contact **Whatsapp** on your iPhone. This gives the bridge a recognizable conversation that you can find or ask Siri to message.
+
+1. Create the secondary Apple Account and verify its email. Keep your usual account signed in on your iPhone.
+2. On the Mac, open **Messages → Settings** (or **Preferences**) **→ iMessage**. If necessary, sign out of iMessage there and sign in with the secondary account. You can leave the Mac's overall iCloud account signed in.
+3. Enable the secondary email under **You can be reached for messages at**. Select it as the address for starting new conversations if available.
+4. On the iPhone, create a contact named **Whatsapp** with that email. Send it an iMessage, then reply from the Mac to confirm both directions work. Check that the conversation uses iMessage.
+5. On the Mac, verify the iPhone's sender address in the conversation. Use that address for `IMESSAGE_ADDRESS` below. The bridge uses it to authorize controls and replies.
+6. On the iPhone, enable Bluetooth message access for the car and test while parked. Your car may need the bridge's confirmation or a received message before it offers a reply.
+
+The display name comes from your iPhone contact card. The secondary email is the bridge's address; your iPhone's own sender handle goes in `IMESSAGE_ADDRESS`.
+
+## 1. Set up BlueBubbles
+
+Install BlueBubbles Server and follow its permissions prompts. Grant Full Disk Access and Automation permissions when requested. In its connection settings, set and save a strong server password. Note its local port, usually `1234`. Keep the API private. A public tunnel is unnecessary when both apps run on the same Mac.
+
+## 2. Configure the bridge
+
+In Terminal, from the project directory
+
+```sh
+npm ci
+cp .env.example .env
+chmod 600 .env
+```
+
+Only copy the example on a new installation. Keep your existing `.env` when upgrading.
+
+Edit `.env` and set
+
+```dotenv
+BLUEBUBBLES_URL=http://127.0.0.1:1234
+BLUEBUBBLES_PASSWORD=your-server-password
+IMESSAGE_ADDRESS=your-iphone-sender-handle
+CONTROL_PREFIX=!t
+```
+
+`IMESSAGE_ADDRESS` is the **iPhone's sender handle**, usually its international phone number or personal Apple Account email. It is not the bridge account email. In Messages, check which identity your iPhone uses when replying to the bridge. Send a manual message from the Mac to that handle first so the direct conversation exists.
+
+### Receive messages from the database
+
+In **System Preferences → Security & Privacy → Privacy → Full Disk Access**, add the terminal app you use, then quit and reopen it. The bridge reads `~/Library/Messages/chat.db` through the system SQLite command in read-only mode. Set `IMESSAGE_POLL_MS=1000` to poll once per second. It skips historical messages at startup.
+
+Messages stored only in Apple's binary `attributedBody` field are skipped with a warning. The database schema is undocumented and may change. The bridge cannot read messages while the Mac sleeps.
+
+Disable the **New Messages** webhook in BlueBubbles if you previously configured it. BlueBubbles remains responsible for sending iMessages.
+
+## 3. Pair WhatsApp
+
+```sh
+npm start
+```
+
+Scan the terminal QR using **WhatsApp → Settings → Linked Devices → Link a Device**. The current QR is also written to `data/pairing.png` while pairing. It expires quickly. Wait for `WhatsApp connected`.
+
+Send `!t ON` from your iPhone to the bridge's **separate Apple Account email**. The terminal should report `Driving mode: ON`. Send a WhatsApp to the linked account from another account to test forwarding. Reply normally to send to the latest forwarded chat.
+
+Messages appear as `Ana says: Hola` or `Ana (Family) says: Hola` by default. Group replies return to the group. Reactions and historical messages are skipped.
+
+### Choosing a recipient
+
+If two or more different chats were forwarded in the 30 seconds before your reply, the bridge asks who you were replying to. For example
+
+```text
+Who were you replying to?
+A) John
+B) Family
+```
+
+Reply with `A`, `B`, or a unique chat name. Groups display and match only the group name. The bridge sends your **original reply** to the selected chat. Conflicting or unrecognized answers cancel the send and produce an explanation. The choice expires after two minutes. If you answer after expiry, the bridge cancels it and asks you to send your message again.
+
+While a choice is pending, incoming WhatsApp messages wait in memory. Once you answer, the bridge forwards them in order. Turning driving mode off or restarting the bridge discards the waiting messages. An expired choice is cleared when you next reply.
+
+Without a clarification or a new conversation command, replies go to the latest forwarded chat. Names at the start of a reply are sent as part of the message. Turning driving mode off or restarting the bridge discards pending choices.
+
+### Start a WhatsApp conversation
+
+With driving mode on, send `Hey Whatsapp. Message` to the bridge. It replies with up to 20 contacts ranked by observed message count, using recency to break ties. To search, say `Hey Whatsapp. Message Anna`. The bridge suggests matching contacts, for example
+
+```text
+Choose a recipient. Reply with a letter and your message.
+A) Anna García
+B) Annd Jones
+```
+
+Reply with `A: hola cómo estás?` to send that text to Anna García. You can also say `Alpha hola cómo estás?` if dictation struggles with letters. The list stays fixed until you respond. An unclear reply or another command cancels the selection. After two minutes, a response cancels the selection. Incoming messages wait while a selection is pending.
+
+The bridge uses chat metadata supplied during WhatsApp history sync and counts incoming and outgoing messages it observes, including outside driving mode. Counts reflect the available history and bridge activity. It remembers up to 100 chats. Groups appear by group name. Name searches ignore accents and case and allow small spelling differences. WhatsApp may supply fewer than 20 matches. Names can be missing or duplicated, so check the letter before sending.
+
+The bridge prefers your saved WhatsApp contact name over the name the sender chose. It also uses saved names for group participants when WhatsApp supplies their identity. Contact names and identifiers are stored locally in `data/contact-names.json`.
+
+To prefer names from the Mac Contacts app, enable `MAC_CONTACTS_ENABLED=true`. The contacts must be synced to this Mac. macOS may request Automation permission for the process running the bridge. Set `MAC_CONTACTS_COUNTRY_CODE=34` for Spanish numbers stored without a country code, or use your own country code. Leave it empty to match only international numbers. Numbers shared by multiple contacts are skipped. WhatsApp identities without a known phone number cannot be matched to Mac Contacts.
+
+Speech recognition can confuse letters such as B and D. Try the phonetic words `Bravo` and `Delta` if needed. The list can be long when read aloud. The bridge sends the message as soon as it recognizes a valid letter and text. If WhatsApp cannot confirm submission, check the chat before retrying to avoid duplicates.
+
+Set `WHATSAPP_COMPOSE_ENABLED=false` to disable this command. Change `WHATSAPP_COMMAND_PREFIX` to customize the spoken prefix. The default is `Hey Whatsapp`. The bridge accepts punctuation between the prefix and `Message`, and also recognizes `mensaje` and `missatge`.
+
+Test reading and voice replies with the Tesla parked before relying on them.
+
+### Language and media notices
+
+Set `MESSAGE_LANGUAGE=es` for `Ana dice: Hola`. Supported codes are `en` (default), `es`, `fr`, `de`, `it`, `pt`, `nl` and `ca`. Regional codes such as `es-ES` also work. The setting controls the bridge's wording.
+
+Links in messages and captions are spoken as the domain, such as `link to example.com` or `enlace a example.com`. Paths and query strings are omitted from the spoken text. Set `FORWARD_ORIGINAL_URLS=true` to send the original URLs in a separate iMessage. The default is `false`. Each separate iMessage counts toward the send limits. The bridge never opens links.
+
+Emojis are removed from sender and group names unless they make up more than half of the visible characters. Joined emojis and flags each count as one character. Spaces are excluded from the count.
+
+With `MEDIA_NOTIFICATIONS=true` (default), photos, stickers, voice memos, audio files, videos, documents, contacts and locations generate text notices such as `John sent a sticker`. Captions are included when present. Set it to `false` to skip notices while still forwarding captions.
+
+Contact notices include the shared contact names when available. Location notices use the name or address supplied by WhatsApp, or the caption for a live location. Coordinates alone produce a generic location notice. The bridge does not perform reverse geocoding or send coordinates to a map service.
+
+### Optional attachment forwarding
+
+To test actual files, set the types you want in `.env` and restart the bridge
+
+```dotenv
+MEDIA_FORWARD_TYPES=image,sticker,voice,audio,video,document
+MEDIA_MAX_MB=10
+```
+
+An empty `MEDIA_FORWARD_TYPES` disables file downloads. Select any subset of the listed types. With notices enabled, the bridge sends the text notice first, then the attachment. Both count toward the message limits. Files larger than the limit, unavailable downloads and failed uploads retain the text notice when enabled. Up to two downloads run concurrently.
+
+Photos, videos and documents are sent as attachments. Stickers are sent as image files and voice notes as audio files. Native sticker or voice-bubble presentation is not guaranteed. View-once media is never downloaded. Contacts and locations remain text notices. Attachment forwarding keeps files in memory. Optional voice transcription uses temporary files as described below.
+
+BlueBubbles may require macOS Automation permission for attachment sending. Keep its API private. Test on your iPhone first. Tesla may only read the text notice aloud.
+
+### Optional voice memo transcription
+
+The bridge can transcribe WhatsApp voice memos locally with whisper.cpp and FFmpeg. It sends a message such as `Ana sent a voice memo: See you at six.` The notice uses `MESSAGE_LANGUAGE`, including for groups. The transcript remains in the spoken language.
+
+Install FFmpeg and CMake for your Mac, then build [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and download a multilingual model. For example, from a directory outside this project
+
+```sh
+git clone https://github.com/ggml-org/whisper.cpp.git
+cd whisper.cpp
+cmake -B build
+cmake --build build --config Release -j 2
+sh ./models/download-ggml-model.sh base
+pwd -P
+ls -l build/bin/whisper-cli models/ggml-base.bin
+command -v ffmpeg
+```
+
+### Find the paths for .env
+
+Run the last three commands above while still inside the `whisper.cpp` directory. For example, if `pwd -P` prints `/Users/you/whisper.cpp`, the executable and model paths are
+
+- `/Users/you/whisper.cpp/build/bin/whisper-cli`
+- `/Users/you/whisper.cpp/models/ggml-base.bin`
+
+The `ls` command should show both files. If the executable is elsewhere, locate it with `find build -type f -name whisper-cli` and append the returned path to the directory printed by `pwd -P`. If the model is missing, rerun `sh ./models/download-ggml-model.sh base` from the `whisper.cpp` directory.
+
+`command -v ffmpeg` prints the FFmpeg executable path, often `/usr/local/bin/ffmpeg` on Intel Macs or `/opt/homebrew/bin/ffmpeg` on Apple silicon. Use the actual output. If it prints nothing, install FFmpeg first.
+
+Open the bridge project's `.env` and enter those absolute paths. For the example directory above, the settings would be
+
+```dotenv
+VOICE_TRANSCRIPTION=true
+TRANSCRIPTION_ENGINE=whisper-cpp
+WHISPER_CPP_BIN=/Users/you/whisper.cpp/build/bin/whisper-cli
+WHISPER_CPP_MODEL=/Users/you/whisper.cpp/models/ggml-base.bin
+FFMPEG_BIN=/usr/local/bin/ffmpeg
+TRANSCRIPTION_LANGUAGE=auto
+TRANSCRIPTION_MAX_SECONDS=120
+TRANSCRIPTION_TIMEOUT_SECONDS=180
+```
+
+Replace the example paths with yours. If a path contains spaces, put it in double quotes. Use full paths for the launch agent because its command search path may differ from Terminal's. Set `TRANSCRIPTION_LANGUAGE=es` to always recognize Spanish, or leave it at `auto`. This setting is independent of `MESSAGE_LANGUAGE`. A multilingual model such as `base` supports language detection. English-only models are unsuitable for Spanish.
+
+Restart the bridge and test with a short voice memo. Incoming messages wait in memory and are processed in order, including voice memos and images. If transcription fails or exceeds the limits, the bridge sends the voice memo notice without a transcript. Original audio is forwarded separately only if `voice` is in `MEDIA_FORWARD_TYPES`. Transcription uses temporary local files that are removed after processing. Recognition can be inaccurate and speed depends on the Mac and model. Turning driving mode off or restarting the bridge discards waiting messages.
+
+### Optional local image descriptions
+
+Set `IMAGE_DESCRIPTIONS=true` to describe JPEG and PNG photos locally. The bridge sends a notice such as `Ana sent an image: A dog sleeping on a sofa.` Descriptions use `MESSAGE_LANGUAGE` when the model supports it. Original captions are included on a separate line. Image attachment forwarding remains controlled by `MEDIA_FORWARD_TYPES`.
+
+This requires a local [llama.cpp](https://github.com/ggml-org/llama.cpp) server and a vision model. A small starting point is [SmolVLM-500M-Instruct](https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF). Its descriptions can be inaccurate and multilingual output may be limited. Larger compatible models may improve quality at the cost of memory and speed.
+
+### Set up llama.cpp
+
+Clone and build llama.cpp outside this project
+
+```sh
+git clone https://github.com/ggml-org/llama.cpp.git
+cd llama.cpp
+cmake -B build
+cmake --build build --config Release -j 2 --target llama-server
+pwd -P
+```
+
+The Git checkout contains the server source. Download the two model files once into its `models` folder. If you already downloaded them, place them there using these exact filenames
+
+- `SmolVLM-500M-Instruct-Q8_0.gguf`
+- `mmproj-SmolVLM-500M-Instruct-Q8_0.gguf`
+
+Get the files from the [model repository](https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/tree/main). For example, from inside `llama.cpp`
+
+```sh
+curl -fL -o models/SmolVLM-500M-Instruct-Q8_0.gguf https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/SmolVLM-500M-Instruct-Q8_0.gguf
+curl -fL -o models/mmproj-SmolVLM-500M-Instruct-Q8_0.gguf https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/mmproj-SmolVLM-500M-Instruct-Q8_0.gguf
+```
+
+Check the installation from inside `llama.cpp`
+
+```sh
+ls -l build/bin/llama-server models/SmolVLM-500M-Instruct-Q8_0.gguf models/mmproj-SmolVLM-500M-Instruct-Q8_0.gguf
+```
+
+Set these values in the bridge's `.env`. Replace the directory with the absolute path printed by `pwd -P`
+
+```dotenv
+IMAGE_DESCRIPTIONS=true
+LLAMA_CPP_DIR=/Users/you/llama.cpp
+VISION_SERVER_URL=http://127.0.0.1:8080
+VISION_TIMEOUT_SECONDS=120
+```
+
+Restart the bridge. It starts the server automatically using the executable and models in that folder, and stops the server it started when the bridge exits. This also works with the existing launch agent. A server already responding at the configured address is reused and left running. Leave `LLAMA_CPP_DIR` empty to manage the server yourself.
+
+Incoming messages, including images and voice memos, are queued in memory and processed in order. A second image waits for the first description. If the server cannot start or a request times out, the bridge sends the ordinary image notice. Turning driving mode off or restarting the bridge discards waiting messages. View-once images are never downloaded. The existing `MEDIA_MAX_MB` limit also applies.
+
+On an older Intel Mac, building llama.cpp depends on your Xcode toolchain and the chosen revision. CPU inference speed and model quality should be tested on that Mac. The bridge accepts only a loopback HTTP address and refuses redirects.
+
+## 4. Automate driving mode
+
+Create personal automations in **Shortcuts → Automation** on the iPhone. Select **Run Immediately** and use **Send Message** to the bridge Apple Account email.
+
+For Bluetooth and home location together, use these four automations
+
+| Trigger | Message |
+| --- | --- |
+| Tesla Bluetooth connected | `!t BTON` |
+| Tesla Bluetooth disconnected | `!t BTOFF` |
+| Leave Home | `!t LEAVE` |
+| Arrive Home | `!t ARRIVE` |
+
+Forwarding starts when Bluetooth is connected **and** you have left home. Disconnecting or arriving home stops it. Location triggers can be delayed. Bluetooth can connect while the car is parked near your house, which is why the home condition is useful.
+
+For simpler automation, use `!t ON` and `!t OFF` directly on any triggers you choose. These bypass the two-condition check. `!t STATUS` returns the current mode. You can change `CONTROL_PREFIX` to a unique value and must then update the messages in every automation.
+
+All controls require the prefix. Bare `ON` and `OFF` are treated as WhatsApp replies, so they cannot accidentally toggle forwarding.
+
+Driving mode expires after `DRIVING_HOURS` (default 5) and resets OFF when the process restarts. Bluetooth and home signals also reset on restart. If the bridge restarts mid-drive, send the prefixed `ON` command manually or wait for fresh events.
+
+When driving mode turns on, the bridge sends a confirmation such as `Driving mode is on. The time is 14:30.` This creates an incoming iMessage for the car to display and reply to. The time comes from the Mac's local clock and the wording follows `MESSAGE_LANGUAGE`.
+
+Set `DRIVING_CONFIRMATION=false` to disable the confirmation. Set `DRIVING_CONFIRMATION_JOKE=true` to add a short joke in the selected language. Jokes are off by default. Confirmations count toward the normal iMessage limits. With `CONTROL_ACK=true`, other control events also receive acknowledgments.
+
+## 5. Start automatically on macOS
+
+First verify the bridge works in Terminal. Stop the foreground instance with `Ctrl+C`, then run
+
+```sh
+npm run service:install
+npm run service:status
+```
+
+This installs a per-user LaunchAgent at `~/Library/LaunchAgents/local.whatsapp-imessage-bridge.plist`. It starts at **user login**, restarts if the process exits, and uses `caffeinate -is` while running. Keep the Mac plugged in and its lid open, or use a supported external-display setup. The display can sleep.
+
+Add BlueBubbles to **System Preferences → Users & Groups → Login Items** so it starts at login too. Messages must remain signed in. Terminal's Full Disk Access does not automatically grant the launch agent access. Grant Full Disk Access to the Node executable shown by `which node` (the installer uses the running Node executable), then restart the agent. This grants broad file access to programs using that executable. If access remains blocked, run the bridge in the permitted terminal.
+
+Logs are in `~/Library/Logs/whatsapp-imessage-bridge/`. To follow them
+
+```sh
+tail -f ~/Library/Logs/whatsapp-imessage-bridge/stdout.log ~/Library/Logs/whatsapp-imessage-bridge/stderr.log
+```
+
+To stop and remove the agent
+
+```sh
+npm run service:uninstall
+```
+
+Reinstall after moving the project or changing the Node executable. Do not run `npm start` alongside the agent. The installer does not change login, sleep or privacy settings.
+
+## Troubleshooting
+
+- **No QR or pairing fails** — stop other bridge instances, run `npm start` interactively and scan the freshly generated QR from Linked Devices. To re-pair after logout, stop the bridge and remove only `data/whatsapp-auth`.
+- **BlueBubbles HTTP 401** — check the server password in `.env`. A bare request to `/api/v1/ping` without a password normally returns 401.
+- **Connection refused** — check that BlueBubbles is running and the URL and port match its local settings.
+- **Database access error** — check Full Disk Access for the process actually running the bridge. Check that the logged-in user owns the Messages session.
+- **Controls ignored** — check the sender handle, prefix and database warnings about unsupported text.
+- **Slow delivery** — compare the time in Messages with the bridge log. The Mac must be awake for database polling.
+
+## Privacy and development
+
+Keep `.env`, `data/`, WhatsApp session credentials and QR codes private. The bridge handles decrypted message text. The local state includes recent chat identifiers for reply routing and, when conversation creation is enabled, recent chat names and activity times. Only the configured iMessage sender can control the bridge or submit replies. Rate limits are configurable with `MAX_MESSAGES_PER_DAY` and `MAX_MESSAGES_PER_MINUTE`.
+
+```sh
+npm test
+```
+
+Tests use synthetic data. Live Apple, WhatsApp and Tesla behavior depends on your devices and accounts.

@@ -1,0 +1,25 @@
+{
+  "name": "whatsapp-imessage-bridge",
+  "version": "1.0.0",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test",
+    "service:install": "node scripts/launch-agent.js install",
+    "service:uninstall": "node scripts/launch-agent.js uninstall",
+    "service:status": "node scripts/launch-agent.js status"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Personal WhatsApp to iMessage bridge for macOS",
+  "dependencies": {
+    "@whiskeysockets/baileys": "^7.2.4",
+    "dotenv": "^18.0.10",
+    "qrcode": "^1.5.4"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}
