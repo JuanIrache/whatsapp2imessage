@@ -10,7 +10,7 @@
     "service:status": "node scripts/launch-agent.js status"
   },
   "keywords": [],
-  "author": "",
+  "author": "Juan Irache",
   "license": "Apache-2.0",
   "description": "Personal WhatsApp to iMessage bridge for macOS",
   "dependencies": {
