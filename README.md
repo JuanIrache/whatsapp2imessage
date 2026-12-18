@@ -36,6 +36,8 @@ Never interact with this system when doing so could distract you from driving. C
 
 ## Set up the secondary iMessage account
 
+**Use a dedicated Apple Account for Messages on the Mac.** Keep everyday conversations on your usual account. While driving mode is on, ordinary messages from your authorized iPhone to the bridge can be interpreted as WhatsApp replies and sent to the last chat or a selected recipient. Other people’s messages to the bridge are not authorized for replies, but can still expose private information on the Mac. Keep the bridge address private and use it only for bridge commands and replies.
+
 For the clearest experience, create a separate Apple Account with an email address you control and call its contact **Whatsapp** on your iPhone. This gives the bridge a recognizable conversation that you can find or ask Siri to message.
 
 1. Create the secondary Apple Account and verify its email. Keep your usual account signed in on your iPhone.
