@@ -263,6 +263,30 @@ Leave `TESSERACT_LANGUAGES` empty to use the mapping below from `MESSAGE_LANGUAG
 | `nl` | `nld` (Dutch) |
 | `ca` | `cat` (Catalan) |
 
+#### Manual language data on older Macs
+
+Normally Homebrew installs the models where Tesseract can find them. Leave `TESSDATA_PREFIX` unset in that case.
+
+If Homebrew cannot install `tesseract-lang` and your existing Tesseract executable works, you can download the required models into your home directory. For Spanish, run
+
+```sh
+mkdir -p "$HOME/tessdata"
+curl -fL https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/spa.traineddata -o "$HOME/tessdata/spa.traineddata"
+TESSDATA_PREFIX="$HOME/tessdata" tesseract --list-langs
+printf '%s\n' "$HOME/tessdata"
+```
+
+The language list should include `spa`. For English as well, download `eng.traineddata` into the same folder from the [official model repository](https://github.com/tesseract-ocr/tessdata_fast).
+
+Add the absolute path printed above to the bridge's `.env`, for example
+
+```dotenv
+TESSDATA_PREFIX=/Users/you/tessdata
+TESSERACT_LANGUAGES=spa
+```
+
+Replace `/Users/you/tessdata` with your own path. `TESSDATA_PREFIX` is read by Tesseract and inherited from the bridge's environment. Every language requested in `TESSERACT_LANGUAGES` must be present in that folder. Restart the bridge after editing `.env`.
+
 For all available models, see [Tesseract's language-data list](https://tesseract-ocr.github.io/tessdoc/Data-Files.html). Set `OCR_TIMEOUT_SECONDS=30` to adjust the OCR timeout. If OCR fails, the bridge falls back to the vision model.
 
 Vision descriptions are requested in `MESSAGE_LANGUAGE`. If local language detection identifies an English response in another configured language, the bridge asks the local model to translate it. If translation fails or still appears English, the bridge sends the original English description. Language detection and translation can be inaccurate, especially for short sentences. OCR preserves the original writing rather than translating it. Audio language detection remains independent of the output language.
