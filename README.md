@@ -143,7 +143,7 @@ The bridge uses chat metadata supplied during WhatsApp history sync and counts i
 
 The bridge prefers your saved WhatsApp contact name over the name the sender chose. It also uses saved names for group participants when WhatsApp supplies their identity. Contact names and identifiers are stored locally in `data/contact-names.json`.
 
-To prefer names from the Mac Contacts app, enable `MAC_CONTACTS_ENABLED=true`. The contacts must be synced to this Mac. macOS may request Automation permission for the process running the bridge. Set `MAC_CONTACTS_COUNTRY_CODE=34` for Spanish numbers stored without a country code, or use your own country code. Leave it empty to match only international numbers. Numbers shared by multiple contacts are skipped. WhatsApp identities without a known phone number cannot be matched to Mac Contacts.
+To prefer names from the Mac Contacts app, enable `MAC_CONTACTS_ENABLED=true`. The contacts must be synced to this Mac. macOS may request Automation permission for the process running the bridge. Set `MAC_CONTACTS_COUNTRY_CODE=34` for Spanish numbers stored without a country code, or use your own country code. Leave it empty to match only international numbers. Numbers shared by multiple contacts are skipped. The bridge uses WhatsApp’s alternate phone IDs and locally available LID mappings to match contacts. If no phone number is available, it falls back to the WhatsApp name. On startup, look for `Mac Contacts loaded: N unique phone numbers`. If that line is missing or a warning appears, check Contacts sync and Automation permissions for the process running the bridge.
 
 Speech recognition can confuse letters such as B and D. Try the phonetic words `Bravo` and `Delta` if needed. The list can be long when read aloud. The bridge sends the message as soon as it recognizes a valid letter and text. If WhatsApp cannot confirm submission, check the chat before retrying to avoid duplicates.
 
@@ -250,7 +250,7 @@ command -v tesseract
 
 Set `TESSERACT_BIN` to the absolute path printed by `command -v` if needed. By default the bridge chooses the Tesseract language pack corresponding to `MESSAGE_LANGUAGE`. Install that pack or set `TESSERACT_LANGUAGES` explicitly, for example `eng+spa`. Set `OCR_TIMEOUT_SECONDS=30` to adjust the OCR timeout. If OCR fails, the bridge falls back to the vision model.
 
-Vision descriptions are requested in `MESSAGE_LANGUAGE` already. The model may still produce imperfect translations. OCR preserves the original writing rather than translating it. Audio language detection remains independent of the output language.
+Vision descriptions are requested in `MESSAGE_LANGUAGE`. If local language detection identifies an English response in another configured language, the bridge asks the local model to translate it. If the second response still appears English, the bridge sends the ordinary image notice. Language detection and translation can be inaccurate, especially for short sentences. OCR preserves the original writing rather than translating it. Audio language detection remains independent of the output language.
 
 ### Set up llama.cpp
 

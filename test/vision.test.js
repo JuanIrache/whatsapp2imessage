@@ -37,3 +37,28 @@ test('rejects unsupported images and invalid server results', async () => {
     ok: true, json: async () => ({ choices: [] })
   })), /Invalid image description/);
 });
+
+test('translates an English vision response into the configured language', async () => {
+  const replies = [
+    'A bearded man in a green jacket looks out the window in a car, with trees visible outside.',
+    'Un hombre con barba y una chaqueta verde mira por la ventana de un coche.'
+  ];
+  let calls = 0;
+  const result = await describeImage(jpeg, config(), 'es', async (_url, options) => {
+    const body = JSON.parse(options.body);
+    if (calls === 1) {
+      assert.match(body.messages[0].content, /español/);
+      assert.equal(options.redirect, 'error');
+    }
+    return { ok: true, json: async () => ({ choices: [{ message: { content: replies[calls++] } }] }) };
+  });
+  assert.equal(calls, 2);
+  assert.match(result, /hombre con barba/);
+});
+
+test('rejects a translation that remains in English', async () => {
+  await assert.rejects(describeImage(jpeg, config(), 'es', async () => ({
+    ok: true, json: async () => ({ choices: [{ message: { content:
+      'A bearded man in a green jacket looks out the window in a car, with trees visible outside.' } }] })
+  })), /configured language/);
+});

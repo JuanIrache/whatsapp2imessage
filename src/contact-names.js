@@ -1,6 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+// Device-qualified JIDs can refer to the same contact as the bare JID.
+export function contactId(value) {
+  return typeof value === 'string' ? value.replace(/:\d+(?=@(?:s\.whatsapp\.net|c\.us|hosted|lid)$)/, '') : '';
+}
+
+export function linkPhoneIdentity(names, id, alternate) {
+  const pair = [contactId(id), contactId(alternate)];
+  const lid = pair.find(value => /^\d+@lid$/.test(value));
+  const phone = pair.find(value => /^\d+@(?:s\.whatsapp\.net|c\.us|hosted)$/.test(value));
+  if (lid && phone) names.update([{ id: lid, phoneNumber: phone }]);
+}
+
 function clean(value) {
   return typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, 120) : '';
 }
@@ -17,11 +29,16 @@ export class ContactNames {
   update(contacts) {
     let changed = false;
     for (const contact of contacts) {
-      let ids = [...new Set([contact.id, contact.lid, contact.phoneNumber].filter(id => typeof id === 'string' && id))];
+      let ids = [...new Set([contact.id, contact.lid, contact.phoneNumber].map(contactId).filter(id => typeof id === 'string' && id))];
       if (!ids.length) continue;
-      const previous = ids.map(id => this.names.get(id)).find(Boolean) || {};
-      const entry = { ...previous };
-      ids = [...new Set([...ids, ...(previous.ids || [])])].sort();
+      const previous = ids.map(id => this.names.get(id)).filter(Boolean);
+      const entry = {};
+      for (const old of previous) {
+        for (const [key, value] of Object.entries(old)) {
+          if (key !== 'ids' && value && !entry[key]) entry[key] = value;
+        }
+      }
+      ids = [...new Set([...ids, ...previous.flatMap(item => item.ids || [])])].sort();
       entry.ids = ids;
       if (contact.name !== undefined) entry.saved = clean(contact.name);
       if (contact.notify !== undefined) entry.publicName = clean(contact.notify);
@@ -43,7 +60,7 @@ export class ContactNames {
     }
   }
   resolve(id, fallback = '') {
-    const entry = this.names.get(id) || {};
+    const entry = this.names.get(contactId(id)) || this.names.get(id) || {};
     const macName = this.macContacts?.lookup(entry.phone || id);
     return macName || entry.saved || entry.publicName || entry.verified || clean(fallback);
   }

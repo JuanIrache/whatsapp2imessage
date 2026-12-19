@@ -5,7 +5,7 @@ import { pairingQr } from './pairing-qr.js';
 import { extractContent } from './core.js';
 import { replyContext } from './reply-context.js';
 import { collectMedia } from './media.js';
-import { ContactNames } from './contact-names.js';
+import { ContactNames, contactId, linkPhoneIdentity } from './contact-names.js';
 import { MacContacts } from './mac-contacts.js';
 
 const quiet = { level: 'silent', trace() {}, debug() {}, info() {}, warn() {}, error() {}, fatal() {},
@@ -24,8 +24,8 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
   const seen = new Set();
   const macContacts = useMacContacts ? new MacContacts(countryCode) : null;
   const contactNames = new ContactNames(dir, macContacts);
+  const contactsReady = macContacts?.refresh();
   if (macContacts) {
-    void macContacts.refresh();
     setInterval(() => void macContacts.refresh(), 30 * 60 * 1000).unref();
   }
 
@@ -36,6 +36,7 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
     const updateNames = contacts => contactNames.update(contacts);
     instance.ev.on('contacts.upsert', updateNames);
     instance.ev.on('contacts.update', updateNames);
+    instance.ev.on('lid-mapping.update', ({ lid, pn }) => linkPhoneIdentity(contactNames, lid, pn));
     instance.ev.on('messaging-history.set', ({ chats, contacts }) => {
       updateNames(contacts || []);
       onHistory(chats || [], contacts || []);
@@ -82,7 +83,14 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
           onActivity({ chat, sender: contactNames.resolve(chat), group });
           continue;
         }
+        await contactsReady;
         const senderId = group ? msg.key.participant : chat;
+        let alternate = group ? msg.key.participantAlt : msg.key.remoteJidAlt;
+        if (!alternate && /@lid$/.test(senderId || '')) {
+          try { alternate = await instance.signalRepository.lidMapping.getPNForLID(senderId); }
+          catch { /* No locally available phone mapping. */ }
+        }
+        linkPhoneIdentity(contactNames, senderId, alternate);
         const sender = contactNames.resolve(senderId, msg.pushName || (senderId || chat).split('@')[0]);
         const mediaMessage = normalizeMessageContent(msg.message);
         const context = replyContext(mediaMessage);
@@ -90,8 +98,12 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
         if (context) {
           const participant = context.participant;
           const ownIds = [instance.user?.id, instance.user?.lid, state.creds.me?.id, state.creds.me?.lid]
-            .filter(Boolean).map(id => id.replace(/:\d+(?=@)/, ''));
-          const quotedId = participant?.replace(/:\d+(?=@)/, '');
+            .filter(Boolean).map(contactId);
+          const quotedId = contactId(participant);
+          if (/@lid$/.test(quotedId)) {
+            try { linkPhoneIdentity(contactNames, quotedId, await instance.signalRepository.lidMapping.getPNForLID(quotedId)); }
+            catch { /* No locally available phone mapping. */ }
+          }
           const own = Boolean(quotedId && ownIds.includes(quotedId));
           const name = !own && participant ? contactNames.resolve(participant) : '';
           reply = { name, own };

@@ -42,6 +42,9 @@ export class MacContacts {
         }
       }
       this.names = names;
+      const count = [...names.values()].filter(Boolean).length;
+      if (count) console.log('Mac Contacts loaded:', count, 'unique phone numbers');
+      else console.warn('Mac Contacts returned no unique phone numbers. Check Contacts sync, country code and permissions.');
     } catch { console.warn('Mac Contacts could not be read. Check Contacts and Automation permissions.'); }
   }
   lookup(id) { return this.names.get(phoneKey(id, this.countryCode)) || ''; }
