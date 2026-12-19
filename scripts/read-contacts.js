@@ -2,7 +2,8 @@
 function run() {
   var app = Application('Contacts');
   var people = app.people();
-  var result = [];
+  var contacts = [];
+  var stats = { people: people.length, unreadable: 0, withoutName: 0, withoutPhones: 0 };
   for (var i = 0; i < people.length; i++) {
     try {
       var person = people[i];
@@ -15,9 +16,11 @@ function run() {
         try { organization = person.organization() || ''; } catch (error) {}
         name = (first + ' ' + last).trim() || organization;
       }
-      var phones = person.phones().map(function(phone) { return phone.value(); });
-      if (name && phones.length) result.push({ name: name, phones: phones });
-    } catch (error) {}
+      var phones = person.phones().map(function(phone) { return String(phone.value()); });
+      if (!name) stats.withoutName++;
+      if (!phones.length) stats.withoutPhones++;
+      if (name && phones.length) contacts.push({ name: name, phones: phones });
+    } catch (error) { stats.unreadable++; }
   }
-  return JSON.stringify(result);
+  return JSON.stringify({ contacts: contacts, stats: stats });
 }

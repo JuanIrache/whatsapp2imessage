@@ -30,21 +30,28 @@ export class MacContacts {
     try {
       const { stdout } = await this.run('/usr/bin/osascript', ['-l', 'JavaScript', script],
         { timeout: 180000, maxBuffer: 16 * 1024 * 1024 });
+      const data = JSON.parse(stdout);
+      const contacts = Array.isArray(data) ? data : data.contacts;
+      const stats = { people: data.stats?.people ?? contacts.length, unreadable: data.stats?.unreadable ?? 0,
+        withoutName: data.stats?.withoutName ?? 0, withoutPhones: data.stats?.withoutPhones ?? 0,
+        invalidPhones: 0, ambiguousPhones: 0 };
       const names = new Map();
-      for (const contact of JSON.parse(stdout)) {
+      for (const contact of contacts) {
         const name = String(contact.name || '').replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, 120);
         if (!name) continue;
         for (const phone of contact.phones || []) {
           const key = phoneKey(phone, this.countryCode);
-          if (!key) continue;
+          if (!key) { stats.invalidPhones++; continue; }
           if (names.has(key) && names.get(key) !== name) names.set(key, '');
           else if (!names.has(key)) names.set(key, name);
         }
       }
       this.names = names;
       const count = [...names.values()].filter(Boolean).length;
+      stats.ambiguousPhones = [...names.values()].filter(value => !value).length;
       if (count) console.log('Mac Contacts loaded:', count, 'unique phone numbers');
-      else console.warn('Mac Contacts returned no unique phone numbers. Check Contacts sync, country code and permissions.');
+      else console.warn('Mac Contacts returned no unique phone numbers. Counts:', JSON.stringify(stats),
+        'Check Contacts sync, country code and Automation permissions.');
     } catch { console.warn('Mac Contacts could not be read. Check Contacts and Automation permissions.'); }
   }
   lookup(id) { return this.names.get(phoneKey(id, this.countryCode)) || ''; }
