@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createDebug } from '../src/debug.js';
+
+test('debug is opt-in and only logs allowlisted values', () => {
+  const lines = [];
+  createDebug(false, line => lines.push(line))('contact.resolve', { source: 'mac' });
+  assert.deepEqual(lines, []);
+  const debug = createDebug(true, line => lines.push(line));
+  debug('contact.resolve', { source: 'mac', idType: 'lid', macEnabled: true, phoneMapped: false,
+    name: 'Private Name', phone: '+123456789', sourceText: 'private message' });
+  debug('vision.language', { requested: 'es', detected: 'eng', stage: 'initial', text: 'private message' });
+  debug('unknown', { password: 'secret' });
+  debug('contact.resolve', { source: 'private name', idType: 'private ID' });
+  assert.equal(lines.length, 3);
+  assert.match(lines[0], /"source":"mac"/);
+  assert.match(lines[1], /"detected":"eng"/);
+  assert.doesNotMatch(lines.join(' '), /Private|private|123456789|secret/);
+});

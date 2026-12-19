@@ -357,6 +357,12 @@ npm run service:uninstall
 
 Reinstall after moving the project or changing the Node executable. Do not run `npm start` alongside the agent. The installer does not change login, sleep or privacy settings.
 
+## Debug mode
+
+Set `DEBUG_MODE=true` in `.env` and restart the bridge to log additional diagnostics. For example, `contact.resolve` reports whether a Mac or WhatsApp name was selected, the ID type, whether a phone mapping was available and why a Mac match was missed. `vision.language` reports the requested and detected language codes for the initial description and any translation. `ocr.result` reports whether OCR found text or failed.
+
+Debug records omit message text, contact names, phone numbers, IDs, images, paths and credentials. Language detection is approximate. Normal application and external program logs may still contain sensitive information, so review logs before sharing them. Debug mode can be noisy. Set `DEBUG_MODE=false` and restart when finished. Launch-agent logs are in `~/Library/Logs/whatsapp-imessage-bridge/`.
+
 ## Troubleshooting
 
 - **No QR or pairing fails** — stop other bridge instances, run `npm start` interactively and scan the latest QR opened in Preview from Linked Devices. If Preview did not open, open `data/pairing.png` in Finder. To re-pair after logout, stop the bridge and remove only `data/whatsapp-auth`.

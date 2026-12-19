@@ -18,9 +18,10 @@ function clean(value) {
 }
 
 export class ContactNames {
-  constructor(dir, macContacts = null) {
+  constructor(dir, macContacts = null, debug = () => {}) {
     this.file = path.join(dir, 'contact-names.json');
     this.macContacts = macContacts;
+    this.debug = debug;
     this.names = new Map();
     if (fs.existsSync(this.file)) {
       for (const [id, value] of Object.entries(JSON.parse(fs.readFileSync(this.file, 'utf8')))) this.names.set(id, value);
@@ -62,6 +63,15 @@ export class ContactNames {
   resolve(id, fallback = '') {
     const entry = this.names.get(contactId(id)) || this.names.get(id) || {};
     const macName = this.macContacts?.lookup(entry.phone || id);
-    return macName || entry.saved || entry.publicName || entry.verified || clean(fallback);
+    const fallbackName = clean(fallback);
+    const source = macName ? 'mac' : entry.saved ? 'saved' : entry.publicName ? 'profile' :
+      entry.verified ? 'verified' : fallbackName ? 'fallback' : 'empty';
+    const idType = /@lid$/.test(contactId(id)) ? 'lid' :
+      /@(?:s\.whatsapp\.net|c\.us|hosted)$/.test(contactId(id)) ? 'phone' : 'other';
+    const phoneMapped = Boolean(entry.phone) || idType === 'phone';
+    const macMatch = !this.macContacts ? 'disabled' : macName ? 'matched' :
+      !phoneMapped ? 'no-phone' : 'not-found';
+    this.debug('contact.resolve', { idType, source, macEnabled: Boolean(this.macContacts), phoneMapped, macMatch });
+    return macName || entry.saved || entry.publicName || entry.verified || fallbackName;
   }
 }

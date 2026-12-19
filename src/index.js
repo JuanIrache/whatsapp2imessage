@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { Store } from './store.js';
+import { createDebug } from './debug.js';
 import { DrivingSignals, drivingEvents, parseControl, validatePrefix } from './driving.js';
 import { expiryAction, shutdownAnswer, shutdownWarning } from './driving-timeout.js';
 import { BlueBubbles, normalizeHandle } from './imessage.js';
@@ -24,6 +25,7 @@ if (fs.existsSync('.env')) {
   if (error) throw error;
 }
 const env = process.env;
+const debug = createDebug(env.DEBUG_MODE === 'true');
 function positive(key, fallback) {
   const value = Number(env[key] || fallback);
   if (!Number.isSafeInteger(value) || value <= 0) throw new Error(key + ' must be a positive integer');
@@ -194,12 +196,17 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
         if (describeVoice) description = await transcribeVoice(file.bytes, transcription);
         else {
           if (ocr.enabled) {
-            try { description = await recognizeImage(file.bytes, ocr); }
-            catch { console.warn('Local OCR failed; using image description'); }
+            try {
+              description = await recognizeImage(file.bytes, ocr);
+              debug('ocr.result', { foundText: Boolean(description), failed: false });
+            } catch {
+              debug('ocr.result', { foundText: false, failed: true });
+              console.warn('Local OCR failed; using image description');
+            }
           }
           if (!description && currentSession()) {
             if (stopVisionServer.ready && !await stopVisionServer.ready) throw new Error('Vision server unavailable');
-            description = await describeImage(file.bytes, vision, language);
+            description = await describeImage(file.bytes, vision, language, undefined, debug);
           }
         }
       }
@@ -408,7 +415,7 @@ const stopVisionServer = await startVisionServer(visionServer);
 process.once('exit', stopVisionServer);
 
 socket = await startWhatsApp({
-  dir, onMessage: receiveWhatsApp,
+  dir, onMessage: receiveWhatsApp, debug,
   useMacContacts: env.MAC_CONTACTS_ENABLED === 'true', countryCode: env.MAC_CONTACTS_COUNTRY_CODE || '',
   onActivity: ({ chat, sender, group }) => { if (composeEnabled) store.trackContact(chat, sender, group); },
   onHistory: (chats, contacts) => { if (composeEnabled) store.mergeContacts(historyContacts(chats, contacts)); }

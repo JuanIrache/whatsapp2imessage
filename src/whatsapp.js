@@ -12,7 +12,7 @@ const quiet = { level: 'silent', trace() {}, debug() {}, info() {}, warn() {}, e
   child() { return this; } };
 
 export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onHistory = () => {},
-  useMacContacts = false, countryCode = '' }) {
+  useMacContacts = false, countryCode = '', debug = () => {} }) {
   const authDir = path.join(dir, 'whatsapp-auth');
   const pairing = pairingQr(dir);
   await fs.mkdir(authDir, { recursive: true, mode: 0o700 });
@@ -23,7 +23,7 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
   let retry = null;
   const seen = new Set();
   const macContacts = useMacContacts ? new MacContacts(countryCode) : null;
-  const contactNames = new ContactNames(dir, macContacts);
+  const contactNames = new ContactNames(dir, macContacts, debug);
   const contactsReady = macContacts?.refresh();
   if (macContacts) {
     setInterval(() => void macContacts.refresh(), 30 * 60 * 1000).unref();
