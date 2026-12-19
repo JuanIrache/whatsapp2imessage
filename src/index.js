@@ -11,8 +11,10 @@ import { languageCode } from './language.js';
 import { parseMediaTypes } from './media.js';
 import { transcriptionConfig, transcribeVoice } from './transcription.js';
 import { visionConfig, describeImage } from './vision.js';
+import { ocrConfig, recognizeImage } from './ocr.js';
 import { visionServerSettings, startVisionServer } from './vision-server.js';
 import { describeLinks } from './links.js';
+import { profanityFilter } from './filter.js';
 import { composeList, drivingConfirmation, historyContacts, noContacts, notice, parseComposeCommand, parseComposedMessage, selectContacts } from './compose.js';
 import { CHOICE_EXPIRY_MS, planReply, question, failureMessage, selectChoice } from './replies.js';
 import { startWhatsApp } from './whatsapp.js';
@@ -28,6 +30,7 @@ function positive(key, fallback) {
   return value;
 }
 
+const censor = profanityFilter(env.NSFW_REPLACEMENT || '');
 const language = languageCode(env.MESSAGE_LANGUAGE || 'en');
 const mediaNotifications = env.MEDIA_NOTIFICATIONS !== 'false';
 const forwardOriginalUrls = env.FORWARD_ORIGINAL_URLS === 'true';
@@ -39,6 +42,7 @@ if (!composePrefix || composePrefix.length > 64) throw new Error('WHATSAPP_COMMA
 const forwardMedia = parseMediaTypes(env.MEDIA_FORWARD_TYPES || '');
 const transcription = transcriptionConfig(env);
 const vision = visionConfig(env);
+const ocr = ocrConfig(env, language);
 const visionServer = visionServerSettings(env);
 let processingMedia = false;
 const maxMediaMb = positive('MEDIA_MAX_MB', 10);
@@ -169,7 +173,7 @@ async function drainMessages() {
   } finally { drainingMessages = false; }
 }
 
-async function forwardWhatsApp({ chat, sender, group, text: originalText, detail, media, download }, session) {
+async function forwardWhatsApp({ chat, sender, group, text: originalText, detail, media, download, reply }, session) {
   const currentSession = () => store.active() && sessionId === session;
   if (!currentSession()) return;
   await whenRecipientReady(() => {});
@@ -186,10 +190,19 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
     attemptedDownload = true;
     try {
       file = await download(maxMediaMb * 1024 * 1024);
-      if (describePhoto && stopVisionServer.ready && !await stopVisionServer.ready) throw new Error('Vision server unavailable');
-      if (currentSession()) description = describeVoice
-        ? await transcribeVoice(file.bytes, transcription)
-        : await describeImage(file.bytes, vision, language);
+      if (currentSession()) {
+        if (describeVoice) description = await transcribeVoice(file.bytes, transcription);
+        else {
+          if (ocr.enabled) {
+            try { description = await recognizeImage(file.bytes, ocr); }
+            catch { console.warn('Local OCR failed; using image description'); }
+          }
+          if (!description && currentSession()) {
+            if (stopVisionServer.ready && !await stopVisionServer.ready) throw new Error('Vision server unavailable');
+            description = await describeImage(file.bytes, vision, language);
+          }
+        }
+      }
     } catch {
       console.warn('Media description failed; using the media notice');
     } finally { processingMedia = false; activeDownloads--; }
@@ -201,13 +214,13 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
       (describePhoto && text ? '\n' + text : '') :
       describeVoice || describePhoto ? formatMedia(sender, group, media, text, language) :
       media && mediaNotifications ? formatMedia(sender, group, media, detail || text, language) :
-      text ? formatMessage(sender, group, text, language) : null;
+      text ? formatMessage(sender, group, text, language, reply) : null;
     if (output) {
-      if (!await sendIMessage(output)) return false;
+      if (!await sendIMessage(censor(output))) return false;
       sentText = true;
       store.remember(chat, cleanName(sender), cleanName(group));
       if (forwardOriginalUrls && urls.length) {
-        try { await sendIMessage(urls.join('\n')); }
+        try { await sendIMessage(censor(urls.join('\n'))); }
         catch { console.warn('Original links could not be forwarded'); }
       }
     }

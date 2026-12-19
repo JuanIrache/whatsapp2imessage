@@ -1,3 +1,4 @@
+import { nextJoke } from './jokes.js';
 import { languageCode } from './language.js';
 
 const notices = {
@@ -10,25 +11,6 @@ const notices = {
   nl: ['Rijmodus is aan. Het is', 'Kies een ontvanger. Antwoord met een letter en je bericht.', 'Rond eerst de huidige keuze af.', 'Keuze geannuleerd.', 'Bezorging niet bevestigd. Controleer WhatsApp voordat je opnieuw probeert.'],
   ca: ['Mode de conducció activat. Són les', 'Tria un destinatari. Respon amb una lletra i el missatge.', 'Acaba primer la selecció actual.', 'Selecció cancel·lada.', 'No s’ha pogut confirmar el lliurament. Revisa WhatsApp abans de tornar-ho a provar.']
 };
-const jokes = {
-  en: ['Why did the bicycle fall over? It was two tired.', 'What do clouds wear? Thunderwear.', 'Why was the calendar nervous? Its days were numbered.'],
-  es: ['¿Qué hace una abeja en el gimnasio? ¡Zum-ba!', '¿Qué le dice un techo a otro? Techo de menos.', '¿Qué hace un pez? Nada.'],
-  fr: ['Que dit une imprimante à une autre ? Tu as du papier ou c’est juste une impression ?', 'Que fait une fraise sur un cheval ? Tagada, tagada !'],
-  de: ['Was macht ein Keks unter einem Baum? Krümel.', 'Was ist orange und wandert durch die Berge? Eine Wanderine.'],
-  it: ['Cosa dice una mucca con gli occhi chiusi? Il latte concentrato.', 'Cosa fa una pecora sull’erba? Il prato.'],
-  pt: ['O que o zero disse para o oito? Belo cinto!', 'O que a parede disse para a outra? A gente se encontra na esquina.'],
-  nl: ['Wat zegt de ene muur tegen de andere? Ik zie je op de hoek.', 'Wat is groen en zit op een hek? Kermit met hoogtevrees.'],
-  ca: ['Què fa una abella al gimnàs? Zum-ba!', 'Què fa un peix? Neda.']
-};
-const lastJoke = new Map();
-
-function nextJoke(language) {
-  const choices = jokes[language].filter(joke => joke !== lastJoke.get(language));
-  const joke = choices[Math.floor(Math.random() * choices.length)];
-  lastJoke.set(language, joke);
-  return joke;
-}
-
 export function notice(kind, language = 'en') {
   return notices[languageCode(language)][kind];
 }

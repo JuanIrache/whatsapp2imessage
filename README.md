@@ -157,6 +157,10 @@ Set `MESSAGE_LANGUAGE=es` for `Ana dice: Hola`. Supported codes are `en` (defaul
 
 Links in messages and captions are spoken as the domain, such as `link to example.com` or `enlace a example.com`. Paths and query strings are omitted from the spoken text. Set `FORWARD_ORIGINAL_URLS=true` to send the original URLs in a separate iMessage. The default is `false`. Each separate iMessage counts toward the send limits. The bridge never opens links.
 
+When WhatsApp supplies quoted-message metadata, text replies are labeled e.g. `Ana replied to a message from John: Hello`. The quoted message is not repeated. If the original author cannot be identified, the bridge uses a generic reply label.
+
+To replace matching profanity in forwarded text, set `NSFW_REPLACEMENT=BEEP`. An empty value (the default) disables filtering. Lists for all eight supported languages are checked, so mixed-language messages can be filtered too. The filter also runs on transcripts, image descriptions, OCR text and captions. It matches whole words and listed phrases, can miss spelling variants, and can replace innocent uses or names. Attachments and their contents remain unchanged. Review [data credits](assets/CREDITS.md) before redistribution.
+
 Emojis are removed from sender and group names unless they make up more than half of the visible characters. Joined emojis and flags each count as one character. Spaces are excluded from the count.
 
 With `MEDIA_NOTIFICATIONS=true` (default), photos, stickers, voice memos, audio files, videos, documents, contacts and locations generate text notices such as `John sent a sticker`. Captions are included when present. Set it to `false` to skip notices while still forwarding captions.
@@ -221,6 +225,8 @@ TRANSCRIPTION_TIMEOUT_SECONDS=180
 
 Replace the example paths with yours. If a path contains spaces, put it in double quotes. Use full paths for the launch agent because its command search path may differ from Terminal's. Set `TRANSCRIPTION_LANGUAGE=es` to always recognize Spanish, or leave it at `auto`. This setting is independent of `MESSAGE_LANGUAGE`. A multilingual model such as `base` supports language detection. English-only models are unsuitable for Spanish.
 
+With `TRANSCRIPTION_LANGUAGE=auto`, whisper.cpp detects the spoken language when using a multilingual model. Detection can be wrong, especially for short clips. An English-only model cannot recognize other languages reliably.
+
 Restart the bridge and test with a short voice memo. Incoming messages wait in memory and are processed in order, including voice memos and images. If transcription fails or exceeds the limits, the bridge sends the voice memo notice without a transcript. Original audio is forwarded separately only if `voice` is in `MEDIA_FORWARD_TYPES`. Transcription uses temporary local files that are removed after processing. Recognition can be inaccurate and speed depends on the Mac and model. Turning driving mode off or restarting the bridge discards waiting messages.
 
 ### Optional local image descriptions
@@ -228,6 +234,23 @@ Restart the bridge and test with a short voice memo. Incoming messages wait in m
 Set `IMAGE_DESCRIPTIONS=true` to describe JPEG and PNG photos locally. The bridge sends a notice such as `Ana sent an image: A dog sleeping on a sofa.` Descriptions use `MESSAGE_LANGUAGE` when the model supports it. Original captions are included on a separate line. Image attachment forwarding remains controlled by `MEDIA_FORWARD_TYPES`.
 
 This requires a local [llama.cpp](https://github.com/ggml-org/llama.cpp) server and a vision model. A small starting point is [SmolVLM-500M-Instruct](https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF). Its descriptions can be inaccurate and multilingual output may be limited. Larger compatible models may improve quality at the cost of memory and speed.
+
+### Optional text recognition before image descriptions
+
+Set `IMAGE_OCR=true` alongside `IMAGE_DESCRIPTIONS=true` to try local Tesseract OCR first. If it finds enough high-confidence text covering a substantial part of the image, the bridge forwards the recognized text. Otherwise it asks the vision model for a scene description. OCR is a heuristic and can misread screenshots or miss text. Recognized text is limited to 1,000 characters and stays in the image's original language.
+
+Install [Tesseract](https://github.com/tesseract-ocr/tesseract) and its language data on the Mac. With Homebrew, for example
+
+```sh
+brew install tesseract
+brew install tesseract-lang
+tesseract --list-langs
+command -v tesseract
+```
+
+Set `TESSERACT_BIN` to the absolute path printed by `command -v` if needed. By default the bridge chooses the Tesseract language pack corresponding to `MESSAGE_LANGUAGE`. Install that pack or set `TESSERACT_LANGUAGES` explicitly, for example `eng+spa`. Set `OCR_TIMEOUT_SECONDS=30` to adjust the OCR timeout. If OCR fails, the bridge falls back to the vision model.
+
+Vision descriptions are requested in `MESSAGE_LANGUAGE` already. The model may still produce imperfect translations. OCR preserves the original writing rather than translating it. Audio language detection remains independent of the output language.
 
 ### Set up llama.cpp
 
@@ -300,6 +323,8 @@ Driving mode starts with a deadline of `DRIVING_HOURS` (default 5). A successful
 Before shutting down on timeout, the bridge sends a warning in `MESSAGE_LANGUAGE`. Reply **YES** (or the equivalent shown in the warning) to keep it on for another `DRIVING_EXTENSION_HOURS` (default 1), or **NO** to stop immediately. If you do not answer within `DRIVING_WARNING_RESPONSE_SECONDS` (default 120), it stops. An unrecognized answer leaves the question pending. Incoming WhatsApp messages wait in memory during the question and resume after YES. Stopping or restarting discards waiting messages. If the warning cannot be sent after three attempts, the bridge stops for safety.
 
 The start confirmation is delayed by `DRIVING_CONFIRMATION_DELAY_SECONDS` (default 30, set to 0 for immediate delivery). This gives the car time to connect. The time comes from the Mac's local clock and the wording follows `MESSAGE_LANGUAGE`.
+
+With `DRIVING_CONFIRMATION_JOKE=true`, the bridge draws from a shuffled local collection of hundreds of jokes per supported language. It avoids repeats until that language's collection is exhausted during the current process. The collection includes machine translations and some jokes may be unsuitable or awkward. See [data credits](assets/CREDITS.md).
 
 Set `DRIVING_CONFIRMATION=false` to disable the confirmation. Set `DRIVING_CONFIRMATION_JOKE=true` to add a short joke in the selected language. Jokes are off by default. Confirmations count toward the normal iMessage limits. With `CONTROL_ACK=true`, other control events also receive acknowledgments.
 

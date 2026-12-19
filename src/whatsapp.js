@@ -3,6 +3,7 @@ import path from 'node:path';
 import makeWASocket, { useMultiFileAuthState, DisconnectReason, downloadMediaMessage, normalizeMessageContent } from '@whiskeysockets/baileys';
 import { pairingQr } from './pairing-qr.js';
 import { extractContent } from './core.js';
+import { replyContext } from './reply-context.js';
 import { collectMedia } from './media.js';
 import { ContactNames } from './contact-names.js';
 import { MacContacts } from './mac-contacts.js';
@@ -84,6 +85,17 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
         const senderId = group ? msg.key.participant : chat;
         const sender = contactNames.resolve(senderId, msg.pushName || (senderId || chat).split('@')[0]);
         const mediaMessage = normalizeMessageContent(msg.message);
+        const context = replyContext(mediaMessage);
+        let reply = null;
+        if (context) {
+          const participant = context.participant;
+          const ownIds = [instance.user?.id, instance.user?.lid, state.creds.me?.id, state.creds.me?.lid]
+            .filter(Boolean).map(id => id.replace(/:\d+(?=@)/, ''));
+          const quotedId = participant?.replace(/:\d+(?=@)/, '');
+          const own = Boolean(quotedId && ownIds.includes(quotedId));
+          const name = !own && participant ? contactNames.resolve(participant) : '';
+          reply = { name, own };
+        }
         const file = mediaMessage?.imageMessage || mediaMessage?.stickerMessage || mediaMessage?.audioMessage ||
           mediaMessage?.videoMessage || mediaMessage?.documentMessage;
         const download = file && !content.viewOnce && !file.viewOnce ? async maxBytes => {
@@ -93,7 +105,7 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
             { logger: quiet, reuploadRequest: m => instance.updateMediaMessage(m) });
           return { bytes: await collectMedia(stream, maxBytes), mime: file.mimetype };
         } : null;
-        try { await onMessage({ chat, sender, group, ...content, download }); }
+        try { await onMessage({ chat, sender, group, ...content, reply, download }); }
         catch (err) { console.error('WhatsApp forwarding failed:', err.message); }
       }
     });
