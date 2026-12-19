@@ -25,8 +25,9 @@ export class Store {
     fs.writeFileSync(tmp, JSON.stringify(this.data), { mode: 0o600 });
     fs.renameSync(tmp, this.file);
   }
-  active() { return Date.now() < this.data.until; }
+  active() { return this.data.until > 0; }
   activate(hours) { if (!this.active()) this.data.recent = []; this.data.until = Date.now() + hours * 3600000; this.save(); }
+  extendUntil(until) { this.data.until = until; this.save(); }
   stop() { this.data.until = 0; this.save(); }
   remember(chat, sender, group) {
     this.data.recent = this.data.recent.filter(x => !(x.chat === chat && x.sender === sender));

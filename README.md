@@ -295,11 +295,15 @@ For simpler automation, use `!t ON` and `!t OFF` directly on any triggers you ch
 
 All controls require the prefix. Bare `ON` and `OFF` are treated as WhatsApp replies, so they cannot accidentally toggle forwarding.
 
-Driving mode expires after `DRIVING_HOURS` (default 5) and resets OFF when the process restarts. Bluetooth and home signals also reset on restart. If the bridge restarts mid-drive, send the prefixed `ON` command manually or wait for fresh events.
+Driving mode starts with a deadline of `DRIVING_HOURS` (default 5). A successful WhatsApp reply from your iPhone in the last `DRIVING_ACTIVITY_MINUTES` (default 30) postpones the deadline until that activity window ends.
 
-When driving mode turns on, the bridge sends a confirmation such as `Driving mode is on. The time is 14:30.` This creates an incoming iMessage for the car to display and reply to. The time comes from the Mac's local clock and the wording follows `MESSAGE_LANGUAGE`.
+Before shutting down on timeout, the bridge sends a warning in `MESSAGE_LANGUAGE`. Reply **YES** (or the equivalent shown in the warning) to keep it on for another `DRIVING_EXTENSION_HOURS` (default 1), or **NO** to stop immediately. If you do not answer within `DRIVING_WARNING_RESPONSE_SECONDS` (default 120), it stops. An unrecognized answer leaves the question pending. Incoming WhatsApp messages wait in memory during the question and resume after YES. Stopping or restarting discards waiting messages. If the warning cannot be sent after three attempts, the bridge stops for safety.
+
+The start confirmation is delayed by `DRIVING_CONFIRMATION_DELAY_SECONDS` (default 30, set to 0 for immediate delivery). This gives the car time to connect. The time comes from the Mac's local clock and the wording follows `MESSAGE_LANGUAGE`.
 
 Set `DRIVING_CONFIRMATION=false` to disable the confirmation. Set `DRIVING_CONFIRMATION_JOKE=true` to add a short joke in the selected language. Jokes are off by default. Confirmations count toward the normal iMessage limits. With `CONTROL_ACK=true`, other control events also receive acknowledgments.
+
+Driving mode and Bluetooth and home signals reset on process restart. If the bridge restarts mid-drive, send the prefixed `ON` command manually or wait for fresh events. Manual OFF, Bluetooth disconnection and arriving home stop forwarding immediately.
 
 ## 5. Start automatically on macOS
 

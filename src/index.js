@@ -3,6 +3,7 @@ import path from 'node:path';
 import dotenv from 'dotenv';
 import { Store } from './store.js';
 import { DrivingSignals, drivingEvents, parseControl, validatePrefix } from './driving.js';
+import { expiryAction, shutdownAnswer, shutdownWarning } from './driving-timeout.js';
 import { BlueBubbles, normalizeHandle } from './imessage.js';
 import { MessagesDb } from './messages-db.js';
 import { cleanName, formatMessage, formatMedia } from './core.js';
@@ -46,6 +47,12 @@ let activeDownloads = 0;
 const address = normalizeHandle(env.IMESSAGE_ADDRESS);
 const dir = path.resolve(env.DATA_DIR || './data');
 const hours = positive('DRIVING_HOURS', 5);
+const confirmationDelay = Number(env.DRIVING_CONFIRMATION_DELAY_SECONDS ?? 30);
+if (!Number.isSafeInteger(confirmationDelay) || confirmationDelay < 0 || confirmationDelay > 600)
+  throw new Error('DRIVING_CONFIRMATION_DELAY_SECONDS must be between 0 and 600');
+const activityMinutes = positive('DRIVING_ACTIVITY_MINUTES', 30);
+const extensionHours = positive('DRIVING_EXTENSION_HOURS', 1);
+const responseSeconds = positive('DRIVING_WARNING_RESPONSE_SECONDS', 120);
 const dailyLimit = positive('MAX_MESSAGES_PER_DAY', 100);
 const minuteLimit = positive('MAX_MESSAGES_PER_MINUTE', 20);
 const blueBubbles = new BlueBubbles({
@@ -59,6 +66,12 @@ let recentSends = [];
 let socket;
 let pendingReply = null;
 let pendingCompose = null;
+let pendingShutdown = null;
+let sessionId = 0;
+let lastReplyAt = 0;
+let confirmationTimer = null;
+let warningRetryAt = 0;
+let warningFailures = 0;
 let resumeRecipient = null;
 const incomingMessages = [];
 let drainingMessages = false;
@@ -86,22 +99,48 @@ async function sendIMessage(text) {
   return true;
 }
 
-async function confirmDrivingStart(wasActive) {
+function activateDriving() {
+  if (!store.active()) {
+    sessionId++;
+    lastReplyAt = 0;
+    warningRetryAt = 0;
+    warningFailures = 0;
+  }
+  if (pendingShutdown) clearPendingReply();
+  store.activate(hours);
+}
+
+function stopDriving() {
+  store.stop();
+  clearTimeout(confirmationTimer);
+  incomingMessages.length = 0;
+  clearPendingReply();
+}
+
+function confirmDrivingStart(wasActive) {
   if (wasActive || !store.active() || !drivingConfirmationEnabled) return false;
-  try { await sendIMessage(drivingConfirmation(language, confirmationJoke)); }
-  catch { console.warn('Driving confirmation could not be sent'); }
+  const session = sessionId;
+  clearTimeout(confirmationTimer);
+  confirmationTimer = setTimeout(() => {
+    void enqueue(async () => {
+      if (!store.active() || sessionId !== session) return;
+      try { await sendIMessage(drivingConfirmation(language, confirmationJoke)); }
+      catch { console.warn('Driving confirmation could not be sent'); }
+    });
+  }, confirmationDelay * 1000);
   return true;
 }
 
 function clearPendingReply() {
   pendingReply = null;
   pendingCompose = null;
+  pendingShutdown = null;
   const resume = resumeRecipient;
   resumeRecipient = null;
   resume?.();
 }
 
-function selectingRecipient() { return Boolean(pendingReply || pendingCompose); }
+function selectingRecipient() { return Boolean(pendingReply || pendingCompose || pendingShutdown); }
 
 // Keep the command queue free while waiting for the driver's selection.
 async function whenRecipientReady(fn) {
@@ -115,7 +154,7 @@ async function whenRecipientReady(fn) {
 function receiveWhatsApp(message) {
   if (composeEnabled) store.trackContact(message.chat, message.sender, message.group);
   if (!store.active()) return;
-  incomingMessages.push({ message, session: store.data.until });
+  incomingMessages.push({ message, session: sessionId });
   if (!drainingMessages) void drainMessages();
 }
 
@@ -131,7 +170,7 @@ async function drainMessages() {
 }
 
 async function forwardWhatsApp({ chat, sender, group, text: originalText, detail, media, download }, session) {
-  const currentSession = () => store.active() && store.data.until === session;
+  const currentSession = () => store.active() && sessionId === session;
   if (!currentSession()) return;
   await whenRecipientReady(() => {});
   if (!currentSession()) return;
@@ -210,28 +249,42 @@ async function receiveMessage(message) {
   if (drivingEvents.has(command)) {
     const wasActive = store.active();
     const ready = signals.update(command);
-    if (ready && !store.active()) store.activate(hours);
-    if (!ready) { store.stop(); incomingMessages.length = 0; clearPendingReply(); }
+    if (ready && !store.active()) activateDriving();
+    if (!ready) stopDriving();
     store.mark(message.id);
     console.log('Driving event:', command, 'Bluetooth:', signals.bluetooth,
       'Away:', signals.away, 'Mode:', store.active() ? 'ON' : 'OFF');
-    const confirmed = await confirmDrivingStart(wasActive);
+    const confirmed = confirmDrivingStart(wasActive);
     if (!confirmed && env.CONTROL_ACK === 'true') await sendIMessage('Driving mode ' + (store.active() ? 'ON' : 'OFF'));
     return;
   }
   if (command === 'ON' || command === 'OFF' || command === 'STATUS') {
     const wasActive = store.active();
-    if (command === 'ON') store.activate(hours);
-    if (command === 'OFF') { store.stop(); incomingMessages.length = 0; clearPendingReply(); }
+    if (command === 'ON') activateDriving();
+    if (command === 'OFF') stopDriving();
     store.mark(message.id);
     console.log('Driving mode:', store.active() ? 'ON' : 'OFF');
-    const confirmed = command === 'ON' && await confirmDrivingStart(wasActive);
+    const confirmed = command === 'ON' && confirmDrivingStart(wasActive);
     if (!confirmed && (command === 'STATUS' || env.CONTROL_ACK === 'true'))
       await sendIMessage('Driving mode ' + (store.active() ? 'ON' : 'OFF'));
     return;
   }
   if (!store.active()) { store.mark(message.id); return; }
   store.mark(message.id);
+  if (pendingShutdown) {
+    const answer = shutdownAnswer(message.text);
+    if (answer === 'yes') {
+      store.extendUntil(Date.now() + extensionHours * 3600000);
+      clearPendingReply();
+      console.log('Driving mode extended');
+    } else if (answer === 'no') {
+      stopDriving();
+      console.log('Driving mode stopped');
+    } else {
+      console.warn('Unrecognized shutdown answer; waiting for YES or NO');
+    }
+    return;
+  }
   if (composeCommand) {
     if (!composeEnabled) return;
     if (selectingRecipient()) {
@@ -255,6 +308,7 @@ async function receiveMessage(message) {
       if (!selected) { await sendIMessage(failureMessage(language)); return; }
       try {
         await socket.sendMessage(selected.chat, { text: selected.body });
+        lastReplyAt = Date.now();
         console.log('WhatsApp message submitted');
       } catch {
         await sendIMessage(notice(4, language));
@@ -272,6 +326,7 @@ async function receiveMessage(message) {
         return;
       }
       await socket.sendMessage(choice.chat, { text: pending.body });
+      lastReplyAt = Date.now();
       console.log('WhatsApp reply submitted');
     } finally {
       clearPendingReply();
@@ -294,7 +349,46 @@ async function receiveMessage(message) {
     return;
   }
   await socket.sendMessage(reply.chat, { text: reply.body });
+  lastReplyAt = Date.now();
   console.log('WhatsApp reply submitted');
+}
+
+async function checkDrivingTimeout() {
+  if (!store.active()) return;
+  const now = Date.now();
+  // Let existing recipient questions finish before asking another question.
+  if (!pendingShutdown && (pendingReply || pendingCompose)) {
+    const pending = pendingReply || pendingCompose;
+    if (now - pending.at > CHOICE_EXPIRY_MS) clearPendingReply();
+    else return;
+  }
+  const action = expiryAction({ deadline: store.data.until, lastReplyAt,
+    warningDeadline: pendingShutdown?.deadline || 0 }, now, activityMinutes * 60000);
+  if (action.type === 'defer') store.extendUntil(action.until);
+  if (action.type === 'stop') {
+    stopDriving();
+    console.log('Driving mode stopped after unanswered timeout warning');
+  }
+  if (action.type === 'warn' && now >= warningRetryAt) {
+    // Retry if BlueBubbles or the message limits prevent the warning from being sent.
+    try {
+      if (await sendIMessage(shutdownWarning(extensionHours, language))) {
+        pendingShutdown = { deadline: Date.now() + responseSeconds * 1000 };
+        console.log('Driving timeout warning sent');
+      } else {
+        warningFailures++;
+        warningRetryAt = Date.now() + 30000;
+      }
+    } catch {
+      warningFailures++;
+      warningRetryAt = Date.now() + 30000;
+      console.warn('Driving timeout warning could not be sent; will retry');
+    }
+  }
+  if (warningFailures >= 3 && !pendingShutdown) {
+    stopDriving();
+    console.warn('Driving mode stopped after repeated warning delivery failures');
+  }
 }
 
 const stopVisionServer = await startVisionServer(visionServer);
@@ -309,5 +403,11 @@ socket = await startWhatsApp({
 console.log('Bridge started. Driving mode OFF.');
 const db = new MessagesDb({ address, dbPath: env.IMESSAGE_DB_PATH || undefined });
 const listener = await db.listen(message => enqueue(() => receiveMessage(message)), positive('IMESSAGE_POLL_MS', 1000));
+let checkingTimeout = false;
+setInterval(() => {
+  if (checkingTimeout) return;
+  checkingTimeout = true;
+  void enqueue(checkDrivingTimeout).finally(() => { checkingTimeout = false; }).catch(() => {});
+}, 1000).unref();
 process.on('SIGTERM', () => { listener?.close(); process.exit(0); });
 process.on('SIGINT', () => { listener?.close(); process.exit(0); });
