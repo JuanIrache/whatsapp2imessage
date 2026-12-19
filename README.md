@@ -248,9 +248,24 @@ tesseract --list-langs
 command -v tesseract
 ```
 
-Set `TESSERACT_BIN` to the absolute path printed by `command -v` if needed. By default the bridge chooses the Tesseract language pack corresponding to `MESSAGE_LANGUAGE`. Install that pack or set `TESSERACT_LANGUAGES` explicitly, for example `eng+spa`. Set `OCR_TIMEOUT_SECONDS=30` to adjust the OCR timeout. If OCR fails, the bridge falls back to the vision model.
+Set `TESSERACT_BIN` to the absolute path printed by `command -v` if needed. Tesseract needs a trained-data file for each language it should read. These files contain the recognition model for the writing in the image. Homebrew's `tesseract-lang` installs the language data. Run `tesseract --list-langs` to see which models are available.
 
-Vision descriptions are requested in `MESSAGE_LANGUAGE`. If local language detection identifies an English response in another configured language, the bridge asks the local model to translate it. If the second response still appears English, the bridge sends the ordinary image notice. Language detection and translation can be inaccurate, especially for short sentences. OCR preserves the original writing rather than translating it. Audio language detection remains independent of the output language.
+Leave `TESSERACT_LANGUAGES` empty to use the mapping below from `MESSAGE_LANGUAGE`. These settings concern the text **in the image**. For screenshots in another language, set `TESSERACT_LANGUAGES` to the appropriate installed code, or combine codes with `+`, such as `eng+spa`.
+
+| `MESSAGE_LANGUAGE` | Default Tesseract model |
+| --- | --- |
+| `en` | `eng` (English) |
+| `es` | `spa` (Spanish) |
+| `fr` | `fra` (French) |
+| `de` | `deu` (German) |
+| `it` | `ita` (Italian) |
+| `pt` | `por` (Portuguese) |
+| `nl` | `nld` (Dutch) |
+| `ca` | `cat` (Catalan) |
+
+For all available models, see [Tesseract's language-data list](https://tesseract-ocr.github.io/tessdoc/Data-Files.html). Set `OCR_TIMEOUT_SECONDS=30` to adjust the OCR timeout. If OCR fails, the bridge falls back to the vision model.
+
+Vision descriptions are requested in `MESSAGE_LANGUAGE`. If local language detection identifies an English response in another configured language, the bridge asks the local model to translate it. If translation fails or still appears English, the bridge sends the original English description. Language detection and translation can be inaccurate, especially for short sentences. OCR preserves the original writing rather than translating it. Audio language detection remains independent of the output language.
 
 ### Set up llama.cpp
 

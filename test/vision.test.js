@@ -56,9 +56,21 @@ test('translates an English vision response into the configured language', async
   assert.match(result, /hombre con barba/);
 });
 
-test('rejects a translation that remains in English', async () => {
-  await assert.rejects(describeImage(jpeg, config(), 'es', async () => ({
+test('keeps the original when translation remains in English', async () => {
+  const result = await describeImage(jpeg, config(), 'es', async () => ({
     ok: true, json: async () => ({ choices: [{ message: { content:
       'A bearded man in a green jacket looks out the window in a car, with trees visible outside.' } }] })
-  })), /configured language/);
+  }));
+  assert.match(result, /A bearded man/);
+});
+
+test('keeps the original if the translation request fails', async () => {
+  let calls = 0;
+  const result = await describeImage(jpeg, config(), 'es', async () => {
+    if (calls++) throw new Error('offline');
+    return { ok: true, json: async () => ({ choices: [{ message: {
+      content: 'A bearded man in a green jacket looks out the window in a car.'
+    } }] }) };
+  });
+  assert.match(result, /A bearded man/);
 });

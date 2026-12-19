@@ -11,7 +11,7 @@ const codes = { en: 'eng', es: 'spa', fr: 'fra', de: 'deu', it: 'ita', pt: 'por'
 export function ocrConfig(env, language) {
   if (env.IMAGE_OCR !== 'true') return { enabled: false };
   const languages = env.TESSERACT_LANGUAGES || codes[languageCode(language)];
-  if (!/^[a-z]{3}(?:\+[a-z]{3})*$/.test(languages)) throw new Error('Invalid TESSERACT_LANGUAGES');
+  if (!/^[a-z]{3}(?:_[a-z0-9]+)*(?:\+[a-z]{3}(?:_[a-z0-9]+)*)*$/.test(languages)) throw new Error('Invalid TESSERACT_LANGUAGES');
   const timeout = Number(env.OCR_TIMEOUT_SECONDS || 30);
   if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 600) throw new Error('Invalid OCR_TIMEOUT_SECONDS');
   return { enabled: true, binary: env.TESSERACT_BIN || 'tesseract', languages, timeout };

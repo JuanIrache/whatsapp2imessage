@@ -34,6 +34,7 @@ test('OCR requires confident, substantial text and cleans temporary files', asyn
   assert.equal(textFromTsv(header + '\n' + rows[0]), null);
   assert.deepEqual(ocrConfig({}, 'es'), { enabled: false });
   assert.equal(ocrConfig({ IMAGE_OCR: 'true' }, 'es').languages, 'spa');
+  assert.equal(ocrConfig({ IMAGE_OCR: 'true', TESSERACT_LANGUAGES: 'chi_sim+eng' }, 'en').languages, 'chi_sim+eng');
   assert.throws(() => ocrConfig({ IMAGE_OCR: 'true', TESSERACT_LANGUAGES: '../bad' }, 'en'));
   let input;
   const result = await recognizeImage(Buffer.from('test'), { binary: 'tesseract', languages: 'eng', timeout: 1 },
