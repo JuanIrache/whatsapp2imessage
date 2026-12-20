@@ -129,7 +129,7 @@ Without a clarification or a new conversation command, replies go to the latest 
 
 ### Start a WhatsApp conversation
 
-With driving mode on, send `Hey Whatsapp. Message` to the bridge. It replies with up to 20 contacts ranked by observed message count, using recency to break ties. To search, say `Hey Whatsapp. Message Anna`. The bridge suggests matching contacts, for example
+With driving mode on, send `Hey WhatsApp` to the bridge. It replies with up to 20 contacts ranked by observed message count, using recency to break ties. To search, say `Hey WhatsApp Anna`. The bridge suggests matching contacts, for example
 
 ```text
 Choose a recipient. Reply with a letter and your message.
@@ -149,7 +149,7 @@ The bridge uses WhatsApp’s alternate phone IDs and locally available LID mappi
 
 Speech recognition can confuse letters such as B and D. Try the phonetic words `Bravo` and `Delta` if needed. The list can be long when read aloud. The bridge sends the message as soon as it recognizes a valid letter and text. If WhatsApp cannot confirm submission, check the chat before retrying to avoid duplicates.
 
-Set `WHATSAPP_COMPOSE_ENABLED=false` to disable this command. Change `WHATSAPP_COMMAND_PREFIX` to customize the spoken prefix. The default is `Hey Whatsapp`. The bridge accepts punctuation between the prefix and `Message`, and also recognizes `mensaje` and `missatge`.
+Set `WHATSAPP_COMPOSE_ENABLED=false` to disable this command. Change `WHATSAPP_COMMAND_PREFIX` to customize the spoken prefix. The default is `Hey WhatsApp`. Say the prefix alone to list contacts, or add a name to search. Punctuation between the prefix and name is optional.
 
 Test reading and voice replies with the Tesla parked before relying on them.
 

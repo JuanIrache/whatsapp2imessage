@@ -59,8 +59,7 @@ export function parseComposeCommand(text, prefix) {
   if (!prefixMatch) return null;
   const command = (prefixMatch[1] || '').trim().replace(/[.!?,]+$/u, '').trim();
   if (/^(cancel|cancelar)$/iu.test(command)) return { type: 'cancel' };
-  const match = command.match(/^(?:message|mensaje|missatge)(?:[\s.,!?]+(.+))?$/iu);
-  return match ? { type: 'message', query: (match[1] || '').trim() } : { type: 'invalid' };
+  return { type: 'message', query: command };
 }
 
 function searchText(value) {

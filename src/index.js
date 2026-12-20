@@ -39,7 +39,7 @@ const forwardOriginalUrls = env.FORWARD_ORIGINAL_URLS === 'true';
 const drivingConfirmationEnabled = env.DRIVING_CONFIRMATION !== 'false';
 const confirmationJoke = env.DRIVING_CONFIRMATION_JOKE === 'true';
 const composeEnabled = env.WHATSAPP_COMPOSE_ENABLED !== 'false';
-const composePrefix = (env.WHATSAPP_COMMAND_PREFIX || 'Hey Whatsapp').trim();
+const composePrefix = (env.WHATSAPP_COMMAND_PREFIX || 'Hey WhatsApp').trim();
 if (!composePrefix || composePrefix.length > 64) throw new Error('WHATSAPP_COMMAND_PREFIX must contain 1–64 characters');
 const forwardMedia = parseMediaTypes(env.MEDIA_FORWARD_TYPES || '');
 const transcription = transcriptionConfig(env);

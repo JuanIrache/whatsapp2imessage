@@ -6,12 +6,13 @@ import path from 'node:path';
 import { composeList, drivingConfirmation, historyContacts, parseComposeCommand, parseComposedMessage, selectContacts } from '../src/compose.js';
 import { Store } from '../src/store.js';
 
-test('recognizes the spoken prefix and requires a complete command', () => {
-  assert.deepEqual(parseComposeCommand('Hey Whatsapp. Message', 'Hey Whatsapp'), { type: 'message', query: '' });
-  assert.deepEqual(parseComposeCommand('hey whatsapp, mensaje', 'Hey Whatsapp'), { type: 'message', query: '' });
-  assert.deepEqual(parseComposeCommand('Hey Whatsapp cancel', 'Hey Whatsapp'), { type: 'cancel' });
-  assert.deepEqual(parseComposeCommand('Hey Whatsapp message Anna.', 'Hey Whatsapp'), { type: 'message', query: 'Anna' });
-  assert.deepEqual(parseComposeCommand('Hey Whatsapp nonsense', 'Hey Whatsapp'), { type: 'invalid' });
+test('recognizes the spoken prefix with an optional contact name', () => {
+  assert.deepEqual(parseComposeCommand('Hey WhatsApp', 'Hey WhatsApp'), { type: 'message', query: '' });
+  assert.deepEqual(parseComposeCommand('hey whatsapp, Anna.', 'Hey WhatsApp'), { type: 'message', query: 'Anna' });
+  assert.deepEqual(parseComposeCommand('Hey WhatsApp cancel', 'Hey WhatsApp'), { type: 'cancel' });
+  assert.deepEqual(parseComposeCommand('Hey WhatsApp Family group', 'Hey WhatsApp'), { type: 'message', query: 'Family group' });
+  assert.equal(parseComposeCommand('Hey WhatsAppening', 'Hey WhatsApp'), null);
+  assert.deepEqual(parseComposeCommand('Hello chat, Ana', 'Hello chat'), { type: 'message', query: 'Ana' });
 });
 
 test('ranks common contacts and searches names with small spelling differences', () => {
