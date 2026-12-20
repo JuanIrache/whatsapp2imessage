@@ -54,7 +54,8 @@ test('confirmation uses the selected language and optional joke', () => {
   const now = new Date(2026, 0, 1, 14, 30);
   assert.match(drivingConfirmation('es', false, now), /Modo conducción activado.*14:30/);
   assert.equal(drivingConfirmation('en', true, now).split('\n').length, 2);
-  assert.match(drivingConfirmation('es', false, now, 'Hola WhatsApp'), /Para iniciar un chat, di “Hola WhatsApp” o “Hola WhatsApp Anna”/);
+  assert.match(drivingConfirmation('es', false, now, 'Hola WhatsApp'), /responde a este mensaje con 'Hola WhatsApp' o 'Hola WhatsApp' y el nombre de la persona/);
+  assert.match(drivingConfirmation('en', false, now, 'Hey WhatsApp'), /reply to this message with 'Hey WhatsApp' or 'Hey WhatsApp' and the name of the person/);
   assert.doesNotMatch(drivingConfirmation('en', false, now), /Message/);
 });
 
