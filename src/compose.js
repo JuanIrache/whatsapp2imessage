@@ -37,16 +37,17 @@ export function noContacts(language = 'en', searching = false) {
 }
 
 const composeHints = {
-  en: 'To start a chat, say', es: 'Para iniciar un chat, di', fr: 'Pour démarrer une discussion, dites',
-  de: 'Sage zum Starten eines Chats', it: 'Per iniziare una chat, di’',
-  pt: 'Para iniciar uma conversa, diga', nl: 'Zeg om een gesprek te starten', ca: 'Per iniciar un xat, digues'
+  en: ['To start a chat, say', 'or'], es: ['Para iniciar un chat, di', 'o'],
+  fr: ['Pour démarrer une discussion, dites', 'ou'], de: ['Sage zum Starten eines Chats', 'oder'],
+  it: ['Per iniziare una chat, di’', 'o'], pt: ['Para iniciar uma conversa, diga', 'ou'],
+  nl: ['Zeg om een gesprek te starten', 'of'], ca: ['Per iniciar un xat, digues', 'o']
 };
 
 export function drivingConfirmation(language = 'en', includeJoke = false, now = new Date(), composePrefix = null) {
   const code = languageCode(language);
   const time = new Intl.DateTimeFormat(code, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
   return notice(0, code) + ' ' + time + '.' +
-    (composePrefix ? '\n' + composeHints[code] + ' “' + composePrefix + '. Message”.' : '') +
+    (composePrefix ? '\n' + composeHints[code][0] + ' “' + composePrefix + '” ' + composeHints[code][1] + ' “' + composePrefix + ' Anna”.' : '') +
     (includeJoke ? '\n' + nextJoke(code) : '');
 }
 
