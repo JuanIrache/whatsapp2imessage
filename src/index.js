@@ -53,7 +53,7 @@ let activeDownloads = 0;
 const address = normalizeHandle(env.IMESSAGE_ADDRESS);
 const dir = path.resolve(env.DATA_DIR || './data');
 const hours = positive('DRIVING_HOURS', 5);
-const confirmationDelay = Number(env.DRIVING_CONFIRMATION_DELAY_SECONDS ?? 30);
+const confirmationDelay = Number(env.DRIVING_CONFIRMATION_DELAY_SECONDS ?? 10);
 if (!Number.isSafeInteger(confirmationDelay) || confirmationDelay < 0 || confirmationDelay > 600)
   throw new Error('DRIVING_CONFIRMATION_DELAY_SECONDS must be between 0 and 600');
 const activityMinutes = positive('DRIVING_ACTIVITY_MINUTES', 30);
@@ -130,7 +130,7 @@ function confirmDrivingStart(wasActive) {
   confirmationTimer = setTimeout(() => {
     void enqueue(async () => {
       if (!store.active() || sessionId !== session) return;
-      try { await sendIMessage(drivingConfirmation(language, confirmationJoke)); }
+      try { await sendIMessage(drivingConfirmation(language, confirmationJoke, new Date(), composeEnabled ? composePrefix : null)); }
       catch { console.warn('Driving confirmation could not be sent'); }
     });
   }, confirmationDelay * 1000);

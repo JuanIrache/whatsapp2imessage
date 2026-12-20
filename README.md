@@ -355,6 +355,12 @@ For Bluetooth and home location together, use these four automations
 
 Forwarding starts when Bluetooth is connected **and** you have left home. Disconnecting or arriving home stops it. Location triggers can be delayed. Bluetooth can connect while the car is parked near your house, which is why the home condition is useful.
 
+### Alternative using an NFC tag
+
+The iPhone's **Leave Home** trigger can be unreliable. You can place an NFC tag near the phone charger in your car and create a Shortcuts automation that sends `!t ON` to the bridge when the phone scans the tag. Test the tag placement while parked.
+
+Create a second automation that sends `!t OFF` when the Tesla Bluetooth disconnects, when you arrive home, or when the iPhone joins your home Wi-Fi network. You can use more than one of these triggers. Choose **Run Immediately** where available and verify each automation sends to the bridge's iMessage address.
+
 For simpler automation, use `!t ON` and `!t OFF` directly on any triggers you choose. These bypass the two-condition check. `!t STATUS` returns the current mode. You can change `CONTROL_PREFIX` to a unique value and must then update the messages in every automation.
 
 All controls require the prefix. Bare `ON` and `OFF` are treated as WhatsApp replies, so they cannot accidentally toggle forwarding.
@@ -363,7 +369,7 @@ Driving mode starts with a deadline of `DRIVING_HOURS` (default 5). A successful
 
 Before shutting down on timeout, the bridge sends a warning in `MESSAGE_LANGUAGE`. Reply **YES** (or the equivalent shown in the warning) to keep it on for another `DRIVING_EXTENSION_HOURS` (default 1), or **NO** to stop immediately. If you do not answer within `DRIVING_WARNING_RESPONSE_SECONDS` (default 120), it stops. An unrecognized answer leaves the question pending. Incoming WhatsApp messages wait in memory during the question and resume after YES. Stopping or restarting discards waiting messages. If the warning cannot be sent after three attempts, the bridge stops for safety.
 
-The start confirmation is delayed by `DRIVING_CONFIRMATION_DELAY_SECONDS` (default 30, set to 0 for immediate delivery). This gives the car time to connect. The time comes from the Mac's local clock and the wording follows `MESSAGE_LANGUAGE`.
+The start confirmation is delayed by `DRIVING_CONFIRMATION_DELAY_SECONDS` (default 10, set to 0 for immediate delivery). This gives the car time to connect. The time comes from the Mac's local clock and the wording follows `MESSAGE_LANGUAGE`. When conversation creation is enabled, the confirmation also tells you the configured command, such as `Hey Whatsapp. Message`.
 
 With `DRIVING_CONFIRMATION_JOKE=true`, the bridge draws from a shuffled local collection of hundreds of jokes per supported language. It avoids repeats until that language's collection is exhausted during the current process. The collection includes machine translations and some jokes may be unsuitable or awkward. See [data credits](assets/CREDITS.md).
 

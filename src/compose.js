@@ -36,10 +36,18 @@ export function noContacts(language = 'en', searching = false) {
   return (searching ? noMatches : emptyContacts)[languageCode(language)];
 }
 
-export function drivingConfirmation(language = 'en', includeJoke = false, now = new Date()) {
+const composeHints = {
+  en: 'To start a chat, say', es: 'Para iniciar un chat, di', fr: 'Pour démarrer une discussion, dites',
+  de: 'Sage zum Starten eines Chats', it: 'Per iniziare una chat, di’',
+  pt: 'Para iniciar uma conversa, diga', nl: 'Zeg om een gesprek te starten', ca: 'Per iniciar un xat, digues'
+};
+
+export function drivingConfirmation(language = 'en', includeJoke = false, now = new Date(), composePrefix = null) {
   const code = languageCode(language);
   const time = new Intl.DateTimeFormat(code, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
-  return notice(0, code) + ' ' + time + '.' + (includeJoke ? '\n' + nextJoke(code) : '');
+  return notice(0, code) + ' ' + time + '.' +
+    (composePrefix ? '\n' + composeHints[code] + ' “' + composePrefix + '. Message”.' : '') +
+    (includeJoke ? '\n' + nextJoke(code) : '');
 }
 
 function escapeRegex(value) { return value.replace(/[.*+?^{}()|[\]\\$]/g, '\\$&'); }
