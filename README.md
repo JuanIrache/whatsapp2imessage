@@ -233,7 +233,7 @@ Restart the bridge and test with a short voice memo. Incoming messages wait in m
 
 ### Optional local image descriptions
 
-Set `IMAGE_DESCRIPTIONS=true` to describe JPEG and PNG photos locally. The bridge sends a notice such as `Ana sent an image: A dog sleeping on a sofa.` Descriptions use `MESSAGE_LANGUAGE` when the model supports it. Original captions are included on a separate line. Image attachment forwarding remains controlled by `MEDIA_FORWARD_TYPES`.
+Set `IMAGE_DESCRIPTIONS=true` to describe JPEG and PNG photos locally. The bridge sends a notice such as `Ana sent an image: A dog sleeping on a sofa.` Descriptions use `MESSAGE_LANGUAGE` when the model supports it. Original captions are included on a separate line. Image attachment forwarding remains controlled by `MEDIA_FORWARD_TYPES`. Stickers are described using their first frame when supported by your local FFmpeg installation. Set `FFMPEG_BIN` to the executable if `ffmpeg` is not on the bridge's PATH. Animated stickers use only the first frame. If conversion fails, the bridge falls back to the sticker notice.
 
 This requires a local [llama.cpp](https://github.com/ggml-org/llama.cpp) server and a vision model. A small starting point is [SmolVLM-500M-Instruct](https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF). Its descriptions can be inaccurate and multilingual output may be limited. Larger compatible models may improve quality at the cost of memory and speed.
 

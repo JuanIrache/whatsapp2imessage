@@ -12,6 +12,7 @@ import { languageCode } from './language.js';
 import { parseMediaTypes } from './media.js';
 import { transcriptionConfig, transcribeVoice } from './transcription.js';
 import { visionConfig, describeImage } from './vision.js';
+import { stickerFrame } from './sticker.js';
 import { ocrConfig, recognizeImage } from './ocr.js';
 import { visionServerSettings, startVisionServer } from './vision-server.js';
 import { describeLinks } from './links.js';
@@ -185,7 +186,7 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
   let attemptedDownload = false;
   let description = null;
   const describeVoice = media === 'voice' && transcription.enabled;
-  const describePhoto = media === 'image' && vision.enabled;
+  const describePhoto = (media === 'image' || media === 'sticker') && vision.enabled;
   if ((describeVoice || describePhoto) && download && !processingMedia && activeDownloads < 2) {
     processingMedia = true;
     activeDownloads++;
@@ -195,9 +196,10 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
       if (currentSession()) {
         if (describeVoice) description = await transcribeVoice(file.bytes, transcription);
         else {
+          const image = media === 'sticker' ? await stickerFrame(file.bytes, env.FFMPEG_BIN || 'ffmpeg') : file.bytes;
           if (ocr.enabled) {
             try {
-              description = await recognizeImage(file.bytes, ocr);
+              description = await recognizeImage(image, ocr);
               debug('ocr.result', { foundText: Boolean(description), failed: false });
             } catch {
               debug('ocr.result', { foundText: false, failed: true });
@@ -206,7 +208,7 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
           }
           if (!description && currentSession()) {
             if (stopVisionServer.ready && !await stopVisionServer.ready) throw new Error('Vision server unavailable');
-            description = await describeImage(file.bytes, vision, language, undefined, debug);
+            description = await describeImage(image, vision, language, undefined, debug);
           }
         }
       }
