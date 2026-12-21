@@ -131,7 +131,10 @@ function confirmDrivingStart(wasActive) {
   confirmationTimer = setTimeout(() => {
     void enqueue(async () => {
       if (!store.active() || sessionId !== session) return;
-      try { await sendIMessage(drivingConfirmation(language, confirmationJoke, new Date(), composeEnabled ? composePrefix : null)); }
+      try {
+        if (await sendIMessage(drivingConfirmation(language, confirmationJoke, new Date(), composeEnabled ? composePrefix : null)))
+          console.log('Driving confirmation submitted; compose hint:', composeEnabled ? 'enabled' : 'disabled');
+      }
       catch { console.warn('Driving confirmation could not be sent'); }
     });
   }, confirmationDelay * 1000);
@@ -291,9 +294,13 @@ async function receiveMessage(message) {
       await sendIMessage('Driving mode ' + (store.active() ? 'ON' : 'OFF'));
     return;
   }
-  if (!store.active()) { store.mark(message.id); return; }
+  if (!store.active()) {
+    if (composeCommand) console.log('Conversation command ignored: driving mode off');
+    store.mark(message.id); return;
+  }
   store.mark(message.id);
   if (pendingShutdown) {
+    if (composeCommand) console.log('Conversation command ignored: waiting for shutdown answer');
     const answer = shutdownAnswer(message.text);
     if (answer === 'yes') {
       store.extendUntil(Date.now() + extensionHours * 3600000);
@@ -308,8 +315,9 @@ async function receiveMessage(message) {
     return;
   }
   if (composeCommand) {
-    if (!composeEnabled) return;
+    if (!composeEnabled) { console.log('Conversation command ignored: disabled'); return; }
     if (selectingRecipient()) {
+      console.log('Conversation command cancelled: another selection was pending');
       clearPendingReply();
       await sendIMessage(notice(3, language));
       return;
@@ -318,8 +326,14 @@ async function receiveMessage(message) {
     const contacts = store.recentContacts().map(item => item.group ? item :
       { ...item, sender: socket.contactName(item.chat, item.sender) });
     const choices = selectContacts(contacts, composeCommand.query);
-    if (!choices.length) { await sendIMessage(noContacts(language, Boolean(composeCommand.query))); return; }
-    if (await sendIMessage(composeList(choices, language))) pendingCompose = { choices, at: Date.now() };
+    if (!choices.length) {
+      console.log('Conversation command: no matching contacts');
+      await sendIMessage(noContacts(language, Boolean(composeCommand.query))); return;
+    }
+    if (await sendIMessage(composeList(choices, language))) {
+      pendingCompose = { choices, at: Date.now() };
+      console.log('Conversation contact list submitted');
+    }
     return;
   }
   if (pendingCompose) {
@@ -423,6 +437,8 @@ socket = await startWhatsApp({
   onHistory: (chats, contacts) => { if (composeEnabled) store.mergeContacts(historyContacts(chats, contacts)); }
 });
 console.log('Bridge started. Driving mode OFF.');
+console.log('Driving confirmation:', drivingConfirmationEnabled ? 'enabled' : 'disabled',
+  'Conversation commands:', composeEnabled ? 'enabled' : 'disabled');
 const db = new MessagesDb({ address, dbPath: env.IMESSAGE_DB_PATH || undefined });
 const listener = await db.listen(message => enqueue(() => receiveMessage(message)), positive('IMESSAGE_POLL_MS', 1000));
 let checkingTimeout = false;
