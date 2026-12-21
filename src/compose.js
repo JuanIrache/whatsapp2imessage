@@ -37,22 +37,21 @@ export function noContacts(language = 'en', searching = false) {
 }
 
 const composeHints = {
-  en: ['To start a chat, reply to this message with', 'or', 'and the name of the person'],
-  es: ['Para iniciar un chat, responde a este mensaje con', 'o', 'y el nombre de la persona'],
-  fr: ['Pour démarrer une discussion, répondez à ce message avec', 'ou', 'et le nom de la personne'],
-  de: ['Um einen Chat zu starten, antworte auf diese Nachricht mit', 'oder', 'und dem Namen der Person'],
-  it: ['Per iniziare una chat, rispondi a questo messaggio con', 'o', 'e il nome della persona'],
-  pt: ['Para iniciar uma conversa, responda a esta mensagem com', 'ou', 'e o nome da pessoa'],
-  nl: ['Om een gesprek te starten, antwoord je op dit bericht met', 'of', 'en de naam van de persoon'],
-  ca: ['Per iniciar un xat, respon a aquest missatge amb', 'o', 'i el nom de la persona']
+  en: ['To start a chat, reply to this message with', 'and optionally the name of the person'],
+  es: ['Para iniciar un chat, responde a este mensaje con', 'y, si quieres, el nombre de la persona'],
+  fr: ['Pour démarrer une discussion, répondez à ce message avec', 'et, si vous le souhaitez, le nom de la personne'],
+  de: ['Um einen Chat zu starten, antworte auf diese Nachricht mit', 'und optional dem Namen der Person'],
+  it: ['Per iniziare una chat, rispondi a questo messaggio con', 'e, facoltativamente, il nome della persona'],
+  pt: ['Para iniciar uma conversa, responda a esta mensagem com', 'e, opcionalmente, o nome da pessoa'],
+  nl: ['Om een gesprek te starten, antwoord je op dit bericht met', 'en eventueel de naam van de persoon'],
+  ca: ['Per iniciar un xat, respon a aquest missatge amb', 'i, opcionalment, el nom de la persona']
 };
 
 export function drivingConfirmation(language = 'en', includeJoke = false, now = new Date(), composePrefix = null) {
   const code = languageCode(language);
   const time = new Intl.DateTimeFormat(code, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
   return notice(0, code) + ' ' + time + '.' +
-    (composePrefix ? "\n" + composeHints[code][0] + " '" + composePrefix + "' " + composeHints[code][1] +
-      " '" + composePrefix + "' " + composeHints[code][2] + "." : '') +
+    (composePrefix ? "\n" + composeHints[code][0] + " '" + composePrefix + "' " + composeHints[code][1] + "." : '') +
     (includeJoke ? '\n' + nextJoke(code) : '');
 }
 
