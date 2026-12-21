@@ -394,7 +394,34 @@ python3 -m venv "$HOME/argos-bridge"
 "$HOME/argos-bridge/bin/argos-translate" --from-lang en --to-lang es "A dog sleeps on a sofa."
 ```
 
-Installation requires internet access. Check that the last command prints
+##### Troubleshooting installation on older Intel Macs
+
+If pip tries to compile `sentencepiece` and fails, upgrade the tools inside
+the same virtual environment and ask pip to use a prebuilt wheel for that
+dependency
+
+```sh
+"$HOME/argos-bridge/bin/python" -m pip install --upgrade pip setuptools wheel
+"$HOME/argos-bridge/bin/python" -m pip install --only-binary=sentencepiece argostranslate
+"$HOME/argos-bridge/bin/python" -c "import argostranslate.translate; print('OK')"
+```
+
+This worked on an Intel Mac with Python 3.10. If pip reports that no matching
+`sentencepiece` distribution is available, check your Python version and
+architecture with the commands below. Available wheels depend on both and on
+macOS compatibility.
+
+```sh
+"$HOME/argos-bridge/bin/python" --version
+"$HOME/argos-bridge/bin/python" -c "import platform; print(platform.machine())"
+```
+
+Once the import prints `OK`, continue with the `argospm update` and
+`argospm install translate-en_es` commands above. Keep
+`ARGOS_TRANSLATE_BIN` pointing to the executable in this same virtual
+environment.
+
+Installation requires internet access. Check that the translation test prints
 Spanish. On older Macs, Python and available package versions may affect
 installation. For other languages, install the matching English-to-target
 package using `argospm search --from-lang en --to-lang fr` with your target code.
