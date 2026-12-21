@@ -12,8 +12,8 @@ test('quoted messages identify the author without repeating the quote', () => {
   assert.equal(replyContext({ extendedTextMessage: { contextInfo: info } }), info);
   assert.equal(replyContext({ conversation: 'hello' }), null);
   assert.equal(formatMessage('Ana', 'Family', 'Hello', 'en', { name: 'John Doe' }),
-    'Ana (Family) replied to a message from John Doe: Hello');
-  assert.equal(formatMessage('Ana', '', 'Hi', 'en', { own: true }), 'Ana replied to a message from you: Hi');
+    'Ana (Family) replied to John Doe: Hello');
+  assert.equal(formatMessage('Ana', '', 'Hi', 'en', { own: true }), 'Ana replied to you: Hi');
   assert.equal(formatMessage('Ana', '', 'Hola', 'es', { name: '' }), 'Ana respondió a un mensaje: Hola');
 });
 

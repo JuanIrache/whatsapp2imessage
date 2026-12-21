@@ -1,14 +1,14 @@
 import { languageCode } from './language.js';
 
 const phrases = {
-  en: ['replied to a message', 'replied to a message from'],
-  es: ['respondió a un mensaje', 'respondió a un mensaje de'],
-  fr: ['a répondu à un message', 'a répondu à un message de'],
-  de: ['hat auf eine Nachricht geantwortet', 'hat auf eine Nachricht geantwortet von'],
-  it: ['ha risposto a un messaggio', 'ha risposto a un messaggio di'],
-  pt: ['respondeu a uma mensagem', 'respondeu a uma mensagem de'],
-  nl: ['heeft op een bericht geantwoord', 'heeft op een bericht geantwoord van'],
-  ca: ['ha respost a un missatge', 'ha respost a un missatge de']
+  en: ['replied to a message', 'replied to'],
+  es: ['respondió a un mensaje', 'respondió a'],
+  fr: ['a répondu à un message', 'a répondu à'],
+  de: ['hat auf eine Nachricht geantwortet', 'antwortete'],
+  it: ['ha risposto a un messaggio', 'ha risposto a'],
+  pt: ['respondeu a uma mensagem', 'respondeu a'],
+  nl: ['heeft op een bericht geantwoord', 'antwoordde op'],
+  ca: ['ha respost a un missatge', 'ha respost a']
 };
 
 export function replyContext(message) {

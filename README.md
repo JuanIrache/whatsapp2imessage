@@ -159,7 +159,7 @@ Set `MESSAGE_LANGUAGE=es` for `Ana dice: Hola`. Supported codes are `en` (defaul
 
 Links in messages and captions are spoken as the domain, such as `link to example.com` or `enlace a example.com`. Paths and query strings are omitted from the spoken text. Set `FORWARD_ORIGINAL_URLS=true` to send the original URLs in a separate iMessage. The default is `false`. Each separate iMessage counts toward the send limits. The bridge never opens links.
 
-When WhatsApp supplies quoted-message metadata, text replies are labeled e.g. `Ana replied to a message from John: Hello`. The quoted message is not repeated. If the original author cannot be identified, the bridge uses a generic reply label.
+When WhatsApp supplies quoted-message metadata, text replies are labeled e.g. `Ana replied to John: Hello`. The quoted message is not repeated. If the original author cannot be identified, the bridge uses a generic reply label.
 
 To replace matching profanity in forwarded text, set `NSFW_REPLACEMENT=BEEP`. An empty value (the default) disables filtering. Lists for all eight supported languages are checked, so mixed-language messages can be filtered too. The filter also runs on transcripts, image descriptions, OCR text and captions. It matches whole words and listed phrases, can miss spelling variants, and can replace innocent uses or names. Attachments and their contents remain unchanged. Review [data credits](assets/CREDITS.md) before redistribution.
 
