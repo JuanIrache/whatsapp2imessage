@@ -10,7 +10,8 @@ export function translateDescription(text, target, config, launch = spawn) {
     let child;
     try {
       child = launch(config.binary, ['--from-lang', 'en', '--to-lang', target],
-        { stdio: ['pipe', 'pipe', 'ignore'] });
+        { stdio: ['pipe', 'pipe', 'ignore'],
+          env: { ...process.env, ARGOS_CHUNK_TYPE: config.chunkType || 'MINISBD' } });
     } catch { reject(new Error('Translation unavailable')); return; }
     let output = '';
     let failed = false;

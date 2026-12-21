@@ -391,7 +391,7 @@ python3 -m venv "$HOME/argos-bridge"
 "$HOME/argos-bridge/bin/pip" install argostranslate
 "$HOME/argos-bridge/bin/argospm" update
 "$HOME/argos-bridge/bin/argospm" install translate-en_es
-"$HOME/argos-bridge/bin/argos-translate" --from-lang en --to-lang es "A dog sleeps on a sofa."
+ARGOS_CHUNK_TYPE=MINISBD "$HOME/argos-bridge/bin/argos-translate" --from-lang en --to-lang es "A dog sleeps on a sofa."
 ```
 
 ##### Troubleshooting installation on older Intel Macs
@@ -431,6 +431,7 @@ Set the following in `.env`, replacing `you` with your macOS username
 ```dotenv
 IMAGE_TRANSLATION=true
 ARGOS_TRANSLATE_BIN=/Users/you/argos-bridge/bin/argos-translate
+ARGOS_CHUNK_TYPE=MINISBD
 IMAGE_TRANSLATION_TIMEOUT_SECONDS=60
 ```
 
@@ -440,6 +441,28 @@ translation. If the translator is missing, times out or returns an unusable
 result, the bridge forwards the original English description. Test the installed
 language package before relying on its output. OCR text remains in the
 image's original language.
+
+##### Warm up MiniSBD and measure latency
+
+The bridge defaults to `ARGOS_CHUNK_TYPE=MINISBD` for its translation
+subprocesses. MiniSBD splits sentences and may download a model on first use
+if the installed package does not include one. While online, run the
+translation test above for each target language as the same macOS user that
+runs the bridge. Then repeat it without a network connection to verify offline
+operation. See [Argos offline guidance](https://argos-translate.readthedocs.io/en/latest/source/troubleshooting.html).
+
+To measure total startup and translation time
+
+```sh
+time env ARGOS_CHUNK_TYPE=MINISBD "$HOME/argos-bridge/bin/argos-translate" --from-lang en --to-lang es "Hello, how are you?"
+```
+
+A few seconds can be normal on an older Mac. The bridge starts a new
+`argos-translate` process for each description, so Python and model loading
+can dominate the time even after warm-up. MiniSBD can reduce sentence-splitting
+overhead. It does not keep the translation model loaded. If processing is too
+slow, increase `IMAGE_TRANSLATION_TIMEOUT_SECONDS` as needed or disable
+translation. Incoming messages wait while processing completes.
 
 ## 4. Automate driving mode
 

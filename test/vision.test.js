@@ -8,6 +8,8 @@ const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0x00]);
 
 test('vision is opt-in and restricted to a local server', () => {
   assert.deepEqual(visionConfig({}), { enabled: false });
+  assert.equal(config().translation.chunkType, 'MINISBD');
+  assert.throws(() => visionConfig({ IMAGE_DESCRIPTIONS: 'true', ARGOS_CHUNK_TYPE: 'invalid' }), /ARGOS_CHUNK_TYPE/);
   assert.equal(config().url, 'http://127.0.0.1:8080/v1/chat/completions');
   for (const url of ['https://example.com', 'http://192.168.1.1:8080', 'http://user@127.0.0.1:8080',
     'http://127.0.0.1:8080/path']) {

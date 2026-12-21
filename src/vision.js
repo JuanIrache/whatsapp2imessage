@@ -11,12 +11,15 @@ export function visionConfig(env) {
   const timeout = Number(env.VISION_TIMEOUT_SECONDS || 120);
   if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 1800)
     throw new Error('VISION_TIMEOUT_SECONDS must be between 1 and 1800');
+  const chunkType = env.ARGOS_CHUNK_TYPE || 'MINISBD';
+  if (!['MINISBD', 'DEFAULT', 'STANZA', 'SPACY', 'NONE'].includes(chunkType))
+    throw new Error('Invalid ARGOS_CHUNK_TYPE');
   const translationTimeout = Number(env.IMAGE_TRANSLATION_TIMEOUT_SECONDS || 60);
   if (!Number.isSafeInteger(translationTimeout) || translationTimeout < 1 || translationTimeout > 600)
     throw new Error('IMAGE_TRANSLATION_TIMEOUT_SECONDS must be between 1 and 600');
   return { enabled: true, url: new URL('/v1/chat/completions', url).href, timeout,
     translation: { enabled: env.IMAGE_TRANSLATION === 'true',
-      binary: env.ARGOS_TRANSLATE_BIN || 'argos-translate', timeout: translationTimeout } };
+      binary: env.ARGOS_TRANSLATE_BIN || 'argos-translate', timeout: translationTimeout, chunkType } };
 }
 
 const iso3 = { en: 'eng', es: 'spa', fr: 'fra', de: 'deu', it: 'ita', pt: 'por', nl: 'nld', ca: 'cat' };
