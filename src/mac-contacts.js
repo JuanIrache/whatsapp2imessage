@@ -19,6 +19,17 @@ export function phoneKey(value, countryCode = '') {
   return /^\d{7,15}$/.test(digits) ? '+' + digits : '';
 }
 
+// Do not print osascript stderr, which can include contact information.
+export function contactReadFailure(error) {
+  const detail = String(error?.stderr || '') + ' ' + String(error?.message || '');
+  if (error?.killed || error?.code === 'ETIMEDOUT') return 'timeout';
+  if (error?.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') return 'output-too-large';
+  if (/-1743|-1744|not authorized|not permitted|not allowed/i.test(detail)) return 'automation-denied';
+  if (/-1712|timed out/i.test(detail)) return 'timeout';
+  if (error instanceof SyntaxError) return 'invalid-output';
+  return 'osascript-failed';
+}
+
 export class MacContacts {
   constructor(countryCode = '', run = exec) {
     if (countryCode && !/^\d{1,3}$/.test(countryCode)) throw new Error('Invalid MAC_CONTACTS_COUNTRY_CODE');
@@ -52,7 +63,9 @@ export class MacContacts {
       if (count) console.log('Mac Contacts loaded:', count, 'unique phone numbers');
       else console.warn('Mac Contacts returned no unique phone numbers. Counts:', JSON.stringify(stats),
         'Check Contacts sync, country code and Automation permissions.');
-    } catch { console.warn('Mac Contacts could not be read. Check Contacts and Automation permissions.'); }
+    } catch (error) {
+      console.warn('Mac Contacts could not be read (' + contactReadFailure(error) + '). Check Contacts and Automation permissions.');
+    }
   }
   lookup(id) { return this.names.get(phoneKey(id, this.countryCode)) || ''; }
 }

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ContactNames, contactId, linkPhoneIdentity } from '../src/contact-names.js';
-import { MacContacts, phoneKey } from '../src/mac-contacts.js';
+import { MacContacts, phoneKey, contactReadFailure } from '../src/mac-contacts.js';
 
 test('prefers saved names and keeps aliases across partial updates and restarts', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bridge-names-'));
@@ -42,4 +42,11 @@ test('links alternate phone IDs without losing the saved name', () => {
     assert.equal(names.resolve('123:2@lid'), 'Joe plumber');
     assert.equal(new ContactNames(dir).resolve('123@lid'), 'Saved Joe');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('classifies contact read failures without exposing stderr', () => {
+  assert.equal(contactReadFailure({ stderr: 'private details (-1743)' }), 'automation-denied');
+  assert.equal(contactReadFailure({ killed: true }), 'timeout');
+  assert.equal(contactReadFailure({ code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' }), 'output-too-large');
+  assert.equal(contactReadFailure(new SyntaxError()), 'invalid-output');
 });
