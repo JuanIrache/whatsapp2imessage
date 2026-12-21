@@ -16,13 +16,13 @@ test('vision is opt-in and restricted to a local server', () => {
   assert.throws(() => visionConfig({ IMAGE_DESCRIPTIONS: 'true', VISION_TIMEOUT_SECONDS: '0' }), /TIMEOUT/);
 });
 
-test('sends image data to the local server with the selected language', async () => {
+test('sends image data to the local server in English', async () => {
   const result = await describeImage(jpeg, config(), 'es', async (url, options) => {
     assert.equal(url, config().url);
     assert.equal(options.redirect, 'error');
     const body = JSON.parse(options.body);
     assert.equal(body.stream, false);
-    assert.match(body.messages[0].content[0].text, /Spanish/);
+    assert.match(body.messages[0].content[0].text, /English/);
     assert.equal(body.messages[0].content[1].image_url.url, 'data:image/jpeg;base64,' + jpeg.toString('base64'));
     return { ok: true, json: async () => ({ choices: [{ message: { content: ' Un perro.\n' } }] }) };
   });
@@ -38,39 +38,35 @@ test('rejects unsupported images and invalid server results', async () => {
   })), /Invalid image description/);
 });
 
-test('translates an English vision response into the configured language', async () => {
-  const replies = [
-    'A bearded man in a green jacket looks out the window in a car, with trees visible outside.',
-    'Un hombre con barba y una chaqueta verde mira por la ventana de un coche.'
-  ];
+test('translates an English description with the dedicated translator', async () => {
+  const vision = visionConfig({ IMAGE_DESCRIPTIONS: 'true', IMAGE_TRANSLATION: 'true' });
   let calls = 0;
-  const result = await describeImage(jpeg, config(), 'es', async (_url, options) => {
+  const result = await describeImage(jpeg, vision, 'es', async (_url, options) => {
     const body = JSON.parse(options.body);
-    if (calls === 1) {
-      assert.match(body.messages[0].content, /español/);
-      assert.equal(options.redirect, 'error');
-    }
-    return { ok: true, json: async () => ({ choices: [{ message: { content: replies[calls++] } }] }) };
-  });
-  assert.equal(calls, 2);
-  assert.match(result, /hombre con barba/);
-});
-
-test('keeps the original when translation remains in English', async () => {
-  const result = await describeImage(jpeg, config(), 'es', async () => ({
-    ok: true, json: async () => ({ choices: [{ message: { content:
-      'A bearded man in a green jacket looks out the window in a car, with trees visible outside.' } }] })
-  }));
-  assert.match(result, /A bearded man/);
-});
-
-test('keeps the original if the translation request fails', async () => {
-  let calls = 0;
-  const result = await describeImage(jpeg, config(), 'es', async () => {
-    if (calls++) throw new Error('offline');
+    assert.match(body.messages[0].content[0].text, /English/);
     return { ok: true, json: async () => ({ choices: [{ message: {
       content: 'A bearded man in a green jacket looks out the window in a car.'
     } }] }) };
+  }, () => {}, async (text, target, settings) => {
+    calls++;
+    assert.match(text, /bearded man/);
+    assert.equal(target, 'es');
+    assert.equal(settings.binary, 'argos-translate');
+    return 'Un hombre con barba y una chaqueta verde mira por la ventana de un coche.';
   });
+  assert.equal(calls, 1);
+  assert.match(result, /hombre con barba/);
+});
+
+test('keeps the original when translation fails or is disabled', async () => {
+  const request = async () => ({ ok: true, json: async () => ({ choices: [{ message: {
+    content: 'A bearded man in a green jacket looks out the window in a car.'
+  } }] }) });
+  const vision = visionConfig({ IMAGE_DESCRIPTIONS: 'true', IMAGE_TRANSLATION: 'true' });
+  const result = await describeImage(jpeg, vision, 'es', request, () => {}, async () => { throw new Error('offline'); });
   assert.match(result, /A bearded man/);
+  const disabled = await describeImage(jpeg, config(), 'es', request, () => {}, async () => {
+    throw new Error('should not be called');
+  });
+  assert.match(disabled, /A bearded man/);
 });

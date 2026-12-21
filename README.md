@@ -274,7 +274,7 @@ Restart the bridge and test with a short voice memo. Incoming messages wait in m
 
 ### Optional local image descriptions
 
-Set `IMAGE_DESCRIPTIONS=true` to describe JPEG and PNG photos locally. The bridge sends a notice such as `Ana sent an image: A dog sleeping on a sofa.` Descriptions use `MESSAGE_LANGUAGE` when the model supports it. Original captions are included on a separate line. Image attachment forwarding remains controlled by `MEDIA_FORWARD_TYPES`. Stickers are described using their first frame when supported by your local FFmpeg installation. Set `FFMPEG_BIN` to the executable if `ffmpeg` is not on the bridge's PATH. Animated stickers use only the first frame. If conversion fails, the bridge falls back to the sticker notice.
+Set `IMAGE_DESCRIPTIONS=true` to describe JPEG and PNG photos locally. The bridge sends a notice such as `Ana sent an image: A dog sleeping on a sofa.` Descriptions are generated in English. Enable the optional offline translator below to use `MESSAGE_LANGUAGE` for descriptions. Original captions are included on a separate line. Image attachment forwarding remains controlled by `MEDIA_FORWARD_TYPES`. Stickers are described using their first frame when supported by your local FFmpeg installation. Set `FFMPEG_BIN` to the executable if `ffmpeg` is not on the bridge's PATH. Animated stickers use only the first frame. If conversion fails, the bridge falls back to the sticker notice.
 
 This requires a local [llama.cpp](https://github.com/ggml-org/llama.cpp) server and a vision model. A small starting point is [SmolVLM-500M-Instruct](https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF). Its descriptions can be inaccurate and multilingual output may be limited. Larger compatible models may improve quality at the cost of memory and speed.
 
@@ -379,6 +379,41 @@ Incoming messages, including images and voice memos, are queued in memory and pr
 
 On an older Intel Mac, building llama.cpp depends on your Xcode toolchain and the chosen revision. CPU inference speed and model quality should be tested on that Mac. The bridge accepts only a loopback HTTP address and refuses redirects.
 
+#### Optional offline image translation
+
+The vision model describes images in English. To translate those descriptions
+into `MESSAGE_LANGUAGE`, install Argos Translate and the English-to-target
+language package. For Spanish, create a Python virtual environment outside this
+project and install the package
+
+```sh
+python3 -m venv "$HOME/argos-bridge"
+"$HOME/argos-bridge/bin/pip" install argostranslate
+"$HOME/argos-bridge/bin/argospm" update
+"$HOME/argos-bridge/bin/argospm" install translate-en_es
+"$HOME/argos-bridge/bin/argos-translate" --from-lang en --to-lang es "A dog sleeps on a sofa."
+```
+
+Installation requires internet access. Check that the last command prints
+Spanish. On older Macs, Python and available package versions may affect
+installation. For other languages, install the matching English-to-target
+package using `argospm search --from-lang en --to-lang fr` with your target code.
+
+Set the following in `.env`, replacing `you` with your macOS username
+
+```dotenv
+IMAGE_TRANSLATION=true
+ARGOS_TRANSLATE_BIN=/Users/you/argos-bridge/bin/argos-translate
+IMAGE_TRANSLATION_TIMEOUT_SECONDS=60
+```
+
+Restart the bridge. Translation is optional and applies to image and sticker
+descriptions when `IMAGE_DESCRIPTIONS=true`. English output needs no
+translation. If the translator is missing, times out or returns an unusable
+result, the bridge forwards the original English description. Test the installed
+language package before relying on its output. OCR text remains in the
+image's original language.
+
 ## 4. Automate driving mode
 
 Forwarding only happens while driving mode is enabled. This keeps everyday
@@ -470,7 +505,7 @@ For a launch agent, restart it after updating and check its log as well.
 
 Set `DEBUG_MODE=true` in `.env` and restart the bridge to log additional diagnostics. A `settings` line summarizes the selected message language and enabled features without logging credentials, addresses or paths. For example, `contact.resolve` reports whether a Mac or WhatsApp name was selected, the ID type, whether a phone mapping was available and why a Mac match was missed. `vision.language` reports the requested and detected language codes for the initial description and any translation. `ocr.result` reports whether OCR found text or failed.
 
-Debug records omit message text, contact names, phone numbers, IDs, images, paths and credentials. If both vision stages report `eng` for another requested language, the local model failed to translate and the bridge keeps the original English description. Language detection is approximate. Normal application and external program logs may still contain sensitive information, so review logs before sharing them. Debug mode can be noisy. Set `DEBUG_MODE=false` and restart when finished. Launch-agent logs are in `~/Library/Logs/whatsapp-imessage-bridge/`.
+Debug records omit message text, contact names, phone numbers, IDs, images, paths and credentials. If translation fails, the bridge keeps the original English description. Language detection is approximate. Normal application and external program logs may still contain sensitive information, so review logs before sharing them. Debug mode can be noisy. Set `DEBUG_MODE=false` and restart when finished. Launch-agent logs are in `~/Library/Logs/whatsapp-imessage-bridge/`.
 
 ## Troubleshooting
 

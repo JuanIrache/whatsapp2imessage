@@ -50,7 +50,7 @@ const vision = visionConfig(env);
 const ocr = ocrConfig(env, language);
 const visionServer = visionServerSettings(env);
 debug('settings', { messageLanguage: language, imageDescriptions: vision.enabled,
-  imageOcr: ocr.enabled, voiceTranscription: transcription.enabled, managedVision: Boolean(visionServer),
+  imageTranslation: Boolean(vision.translation?.enabled), imageOcr: ocr.enabled, voiceTranscription: transcription.enabled, managedVision: Boolean(visionServer),
   composeEnabled, macContacts: env.MAC_CONTACTS_ENABLED === 'true',
   drivingConfirmation: drivingConfirmationEnabled, forwardOriginalUrls });
 let processingMedia = false;
