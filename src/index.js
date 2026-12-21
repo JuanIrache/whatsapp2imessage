@@ -3,6 +3,7 @@ import path from 'node:path';
 import dotenv from 'dotenv';
 import { Store } from './store.js';
 import { createDebug } from './debug.js';
+import { bridgeVersion, formatVersion } from './version.js';
 import { DrivingSignals, drivingEvents, parseControl, validatePrefix } from './driving.js';
 import { expiryAction, shutdownAnswer, shutdownWarning } from './driving-timeout.js';
 import { BlueBubbles, normalizeHandle } from './imessage.js';
@@ -25,6 +26,7 @@ if (fs.existsSync('.env')) {
   const { error } = dotenv.config({ path: '.env', quiet: true });
   if (error) throw error;
 }
+console.log('Bridge version:', formatVersion(bridgeVersion()));
 const env = process.env;
 const debug = createDebug(env.DEBUG_MODE === 'true');
 function positive(key, fallback) {
