@@ -17,3 +17,14 @@ test('debug is opt-in and only logs allowlisted values', () => {
   assert.match(lines[1], /"detected":"eng"/);
   assert.doesNotMatch(lines.join(' '), /Private|private|123456789|secret/);
 });
+
+test('settings diagnostics omit credentials, paths and arbitrary values', () => {
+  const lines = [];
+  createDebug(true, line => lines.push(line))('settings', {
+    messageLanguage: 'es', imageDescriptions: true, macContacts: false,
+    password: 'secret', address: 'private', visionUrl: 'http://private', composeEnabled: 'private'
+  });
+  assert.match(lines[0], /"messageLanguage":"es"/);
+  assert.match(lines[0], /"imageDescriptions":true/);
+  assert.doesNotMatch(lines[0], /secret|private|password/);
+});

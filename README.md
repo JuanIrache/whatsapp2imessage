@@ -468,9 +468,9 @@ For a launch agent, restart it after updating and check its log as well.
 
 ## Debug mode
 
-Set `DEBUG_MODE=true` in `.env` and restart the bridge to log additional diagnostics. For example, `contact.resolve` reports whether a Mac or WhatsApp name was selected, the ID type, whether a phone mapping was available and why a Mac match was missed. `vision.language` reports the requested and detected language codes for the initial description and any translation. `ocr.result` reports whether OCR found text or failed.
+Set `DEBUG_MODE=true` in `.env` and restart the bridge to log additional diagnostics. A `settings` line summarizes the selected message language and enabled features without logging credentials, addresses or paths. For example, `contact.resolve` reports whether a Mac or WhatsApp name was selected, the ID type, whether a phone mapping was available and why a Mac match was missed. `vision.language` reports the requested and detected language codes for the initial description and any translation. `ocr.result` reports whether OCR found text or failed.
 
-Debug records omit message text, contact names, phone numbers, IDs, images, paths and credentials. Language detection is approximate. Normal application and external program logs may still contain sensitive information, so review logs before sharing them. Debug mode can be noisy. Set `DEBUG_MODE=false` and restart when finished. Launch-agent logs are in `~/Library/Logs/whatsapp-imessage-bridge/`.
+Debug records omit message text, contact names, phone numbers, IDs, images, paths and credentials. If both vision stages report `eng` for another requested language, the local model failed to translate and the bridge keeps the original English description. Language detection is approximate. Normal application and external program logs may still contain sensitive information, so review logs before sharing them. Debug mode can be noisy. Set `DEBUG_MODE=false` and restart when finished. Launch-agent logs are in `~/Library/Logs/whatsapp-imessage-bridge/`.
 
 ## Troubleshooting
 

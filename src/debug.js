@@ -1,6 +1,10 @@
 // Only predefined fields and values can be logged. Never pass message content or IDs.
 const languages = new Set(['eng', 'spa', 'fra', 'deu', 'ita', 'por', 'nld', 'cat', 'und']);
 const schemas = {
+  'settings': { messageLanguage: ['en', 'es', 'fr', 'de', 'it', 'pt', 'nl', 'ca'],
+    imageDescriptions: 'boolean', imageOcr: 'boolean', voiceTranscription: 'boolean',
+    managedVision: 'boolean', composeEnabled: 'boolean', macContacts: 'boolean',
+    drivingConfirmation: 'boolean', forwardOriginalUrls: 'boolean' },
   'contact.resolve': { idType: ['phone', 'lid', 'other'], source: ['mac', 'saved', 'profile', 'verified', 'fallback', 'empty'],
     macEnabled: 'boolean', phoneMapped: 'boolean', macMatch: ['disabled', 'no-phone', 'not-found', 'matched'] },
   'vision.language': { requested: ['en', 'es', 'fr', 'de', 'it', 'pt', 'nl', 'ca'],

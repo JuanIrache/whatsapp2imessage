@@ -49,6 +49,10 @@ const transcription = transcriptionConfig(env);
 const vision = visionConfig(env);
 const ocr = ocrConfig(env, language);
 const visionServer = visionServerSettings(env);
+debug('settings', { messageLanguage: language, imageDescriptions: vision.enabled,
+  imageOcr: ocr.enabled, voiceTranscription: transcription.enabled, managedVision: Boolean(visionServer),
+  composeEnabled, macContacts: env.MAC_CONTACTS_ENABLED === 'true',
+  drivingConfirmation: drivingConfirmationEnabled, forwardOriginalUrls });
 let processingMedia = false;
 const maxMediaMb = positive('MEDIA_MAX_MB', 10);
 if (maxMediaMb > 100) throw new Error('MEDIA_MAX_MB must not exceed 100');
