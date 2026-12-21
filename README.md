@@ -1,12 +1,31 @@
 # WhatsApp to iMessage Bridge
 
-**Bring your WhatsApp conversations to the messaging systems you already use.** This personal Mac bridge forwards WhatsApp messages to your iPhone as iMessages and routes your replies back to the right WhatsApp chat. With Tesla's Bluetooth messaging enabled, you can have messages read aloud and dictate replies through the car's existing interface.
+**Bring your WhatsApp conversations to iMessage for compatibility.** This personal Mac bridge forwards WhatsApp messages to your iPhone as iMessages and routes your replies back to the right WhatsApp chat. With Tesla's Bluetooth messaging enabled, you can have messages read aloud and dictate replies through the car's existing interface.
+
+## How it works
+
+The Mac links to WhatsApp as a companion device. During driving mode it sends
+message summaries or attachments through BlueBubbles and Messages to your
+iPhone. A compatible car can then read those iMessages over Bluetooth. Replies
+from your authorized iPhone are routed back to the selected WhatsApp chat.
+
+    WhatsApp ↔ Mac bridge ↔ BlueBubbles / Messages ↔ iPhone ↔ car
+
+The car sees the bridge's iMessage conversation, so the bridge includes the
+WhatsApp sender or group name in the text. Tesla compatibility depends on
+your phone and vehicle settings. This project is independent of Tesla,
+WhatsApp, Apple and BlueBubbles.
 
 ## ⚠️ Important safety and privacy warning
 
 Use this entirely at your own risk. There are no guarantees of delivery, correct transcription, recipient selection or compatibility. A misunderstood voice command could send an inappropriate comment to your mother-in-law, your boss or an entire family group. Messages and media may contain sensitive information.
 
-Never interact with this system when doing so could distract you from driving. Configure and test it while parked, verify recipients before sending, and follow local laws and your vehicle's safety guidance. Keep the bridge private and disable it whenever you are unsure. WhatsApp and BlueBubbles integrations are unofficial and may break or lead to account restrictions.
+Never interact with this system when doing so could distract you from driving. Configure and test it while parked, verify recipients before sending, and follow local laws and your vehicle's safety guidance. Keep the bridge private and disable it whenever you are unsure. WhatsApp access uses the unofficial Baileys companion library. WhatsApp may
+change its protocol or restrict your account. BlueBubbles is a third-party
+project. Neither integration is guaranteed to work. Avoid using the bridge
+for urgent, confidential or safety-critical messages.
+
+This requires extensive access to your computer, messages, and contacts. Make sure to review and understand the code before running it. Use this **at your own risk**. It comes with no guarantees.
 
 ## Why use it?
 
@@ -28,6 +47,7 @@ Never interact with this system when doing so could distract you from driving. C
 
 ## Before you start
 
+- An iPhone with iMessage and Bluetooth messaging enabled for your car.
 - A Mac signed into a macOS user account with Messages activated.
 - [BlueBubbles Server](https://bluebubbles.app/install/) running on the Mac.
 - A separate Apple Account for the bridge in Messages. Keep your normal Apple Account on your iPhone. See the setup below.
@@ -48,6 +68,27 @@ For the clearest experience, create a separate Apple Account with an email addre
 6. On the iPhone, enable Bluetooth message access for the car and test while parked. Your car may need the bridge's confirmation or a received message before it offers a reply.
 
 The display name comes from your iPhone contact card. The secondary email is the bridge's address; your iPhone's own sender handle goes in `IMESSAGE_ADDRESS`.
+
+## Before granting access
+
+This bridge handles decrypted messages on the Mac. Review the source and
+dependencies before installing it. Use a dedicated macOS user and secondary
+Messages account where practical. The bridge needs access to the Messages
+database through Full Disk Access. Optional Mac contact lookup can require
+Contacts Automation permission. These permissions can expose data beyond this
+project. BlueBubbles also needs permissions to send messages.
+
+Keep the BlueBubbles password, WhatsApp session, pairing QR and .env private.
+Keep BlueBubbles and any local vision server on loopback and do not expose
+their ports to the internet. A local vision server may have no authentication;
+other processes on the Mac may be able to access it. If you configure a remote
+BlueBubbles server, message content and its password travel to that server.
+Use a trusted private connection and HTTPS.
+
+The bridge sends messages through WhatsApp and Apple's iMessage service.
+Optional local transcription and image processing run on the Mac when using
+the documented local tools. Review the configuration of any independently
+managed server before sending it private media.
 
 ## 1. Install BlueBubbles
 
@@ -255,15 +296,15 @@ Set `TESSERACT_BIN` to the absolute path printed by `command -v` if needed. Tess
 Leave `TESSERACT_LANGUAGES` empty to use the mapping below from `MESSAGE_LANGUAGE`. These settings concern the text **in the image**. For screenshots in another language, set `TESSERACT_LANGUAGES` to the appropriate installed code, or combine codes with `+`, such as `eng+spa`.
 
 | `MESSAGE_LANGUAGE` | Default Tesseract model |
-| --- | --- |
-| `en` | `eng` (English) |
-| `es` | `spa` (Spanish) |
-| `fr` | `fra` (French) |
-| `de` | `deu` (German) |
-| `it` | `ita` (Italian) |
-| `pt` | `por` (Portuguese) |
-| `nl` | `nld` (Dutch) |
-| `ca` | `cat` (Catalan) |
+| ------------------ | ----------------------- |
+| `en`               | `eng` (English)         |
+| `es`               | `spa` (Spanish)         |
+| `fr`               | `fra` (French)          |
+| `de`               | `deu` (German)          |
+| `it`               | `ita` (Italian)         |
+| `pt`               | `por` (Portuguese)      |
+| `nl`               | `nld` (Dutch)           |
+| `ca`               | `cat` (Catalan)         |
 
 #### Manual language data on older Macs
 
@@ -340,18 +381,21 @@ On an older Intel Mac, building llama.cpp depends on your Xcode toolchain and th
 
 ## 4. Automate driving mode
 
-Forwarding only happens while driving mode is enabled. This keeps everyday WhatsApp activity from filling your iPhone with messages. The bridge can stay running at home while forwarding is off.
+Forwarding only happens while driving mode is enabled. This keeps everyday
+WhatsApp activity from filling your iPhone with messages. The bridge can stay
+connected to WhatsApp while forwarding is off. It may still observe chat
+activity and update local contact information for conversation selection.
 
 Create personal automations in **Shortcuts → Automation** on the iPhone. Select **Run Immediately** and use **Send Message** to the bridge Apple Account email.
 
 For Bluetooth and home location together, use these four automations
 
-| Trigger | Message |
-| --- | --- |
-| Tesla Bluetooth connected | `!t BTON` |
-| Tesla Bluetooth disconnected | `!t BTOFF` |
-| Leave Home | `!t LEAVE` |
-| Arrive Home | `!t ARRIVE` |
+| Trigger                      | Message     |
+| ---------------------------- | ----------- |
+| Tesla Bluetooth connected    | `!t BTON`   |
+| Tesla Bluetooth disconnected | `!t BTOFF`  |
+| Leave Home                   | `!t LEAVE`  |
+| Arrive Home                  | `!t ARRIVE` |
 
 Forwarding starts when Bluetooth is connected **and** you have left home. Disconnecting or arriving home stops it. Location triggers can be delayed. Bluetooth can connect while the car is parked near your house, which is why the home condition is useful.
 
@@ -404,6 +448,24 @@ npm run service:uninstall
 
 Reinstall after moving the project or changing the Node executable. Do not run `npm start` alongside the agent. The installer does not change login, sleep or privacy settings.
 
+## First test and upgrades
+
+1. While parked, run npm start in the project folder. Look for
+   Bridge version: <version> (<commit>) and WhatsApp connected. A ZIP
+   install may show Git revision unavailable. A modified checkout may show
+   modified after the commit.
+2. Send !t ON from the authorized iPhone to the bridge. Check the welcome
+   on the iPhone, then send a harmless WhatsApp test message from another
+   account. Check the sender and reply destination before testing in the car.
+3. Send !t OFF and confirm forwarding stops. Test Bluetooth and location
+   automations separately while parked. Change !t if you set a different
+   CONTROL_PREFIX.
+
+When upgrading, stop the running bridge first, update the code, run
+npm ci in the project folder and restart. Keep your private .env and
+data/ directory. Check the version and commit in the new startup log.
+For a launch agent, restart it after updating and check its log as well.
+
 ## Debug mode
 
 Set `DEBUG_MODE=true` in `.env` and restart the bridge to log additional diagnostics. For example, `contact.resolve` reports whether a Mac or WhatsApp name was selected, the ID type, whether a phone mapping was available and why a Mac match was missed. `vision.language` reports the requested and detected language codes for the initial description and any translation. `ocr.result` reports whether OCR found text or failed.
@@ -421,14 +483,13 @@ Debug records omit message text, contact names, phone numbers, IDs, images, path
 
 ## Privacy and development
 
-Keep `.env`, `data/`, WhatsApp session credentials and QR codes private. The bridge handles decrypted message text. The local state includes recent chat identifiers for reply routing and, when conversation creation is enabled, recent chat names and activity times. Only the configured iMessage sender can control the bridge or submit replies. Rate limits are configurable with `MAX_MESSAGES_PER_DAY` and `MAX_MESSAGES_PER_MINUTE`.
+Keep `.env`, `data/`, WhatsApp session credentials and QR codes private. The bridge handles decrypted message text. The local state includes recent chat identifiers for reply routing and, when conversation creation is enabled, recent chat names and activity times. WhatsApp credentials, contact-name caches and state files are stored under DATA_DIR. These files are not encrypted by the bridge. Restrict access to the Mac and its backups. Driving mode controls forwarding; it does not disconnect WhatsApp. Filtering applies to forwarded text and does not sanitize original attachments. Only the configured iMessage sender can control the bridge or submit replies. Rate limits are configurable with `MAX_MESSAGES_PER_DAY` and `MAX_MESSAGES_PER_MINUTE`.
 
 ```sh
 npm test
 ```
 
 Tests use synthetic data. Live Apple, WhatsApp and Tesla behavior depends on your devices and accounts.
-
 
 ## Author
 
