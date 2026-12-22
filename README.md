@@ -134,6 +134,22 @@ CONTROL_PREFIX=!t
 
 `IMESSAGE_ADDRESS` is the **iPhone's sender handle**, usually its international phone number or personal Apple Account email. It is not the bridge account email. In Messages, check which identity your iPhone uses when replying to the bridge. Send a manual message from the Mac to that handle first so the direct conversation exists.
 
+### Choose the iPhone's sending identity
+
+On the iPhone, open **Settings → Apps → Messages → Send & Receive**. On older
+iOS versions, open **Settings → Messages → Send & Receive**. Under **Start New
+Conversations From**, select the phone number or email you want to use. Check
+that the address is enabled under **You can receive iMessages to and reply
+from**.
+
+This setting applies to new conversations. An existing conversation may keep
+its original sending identity. If necessary, start a new conversation with the
+bridge's Apple Account email, send a test message, and check its sender on the
+Mac. Set `IMESSAGE_ADDRESS` to that exact handle and restart the bridge. The
+bridge currently authorizes one sender handle.
+
+See [Apple's instructions](https://support.apple.com/en-gb/101744) for details.
+
 ### Receive messages from the database
 
 In **System Preferences → Security & Privacy → Privacy → Full Disk Access**, add the terminal app you use, then quit and reopen it. The bridge reads `~/Library/Messages/chat.db` through the system SQLite command in read-only mode. Set `IMESSAGE_POLL_MS=1000` to poll once per second. It skips historical messages at startup.
