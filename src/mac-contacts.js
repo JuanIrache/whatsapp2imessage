@@ -31,13 +31,18 @@ export function contactReadFailure(error) {
 }
 
 export class MacContacts {
-  constructor(countryCode = '', run = exec) {
+  constructor(countryCode = '', run = exec, debug = () => {}) {
     if (countryCode && !/^\d{1,3}$/.test(countryCode)) throw new Error('Invalid MAC_CONTACTS_COUNTRY_CODE');
     this.countryCode = countryCode;
     this.run = run;
+    this.debug = debug;
+    this.state = 'loading';
     this.names = new Map();
   }
   async refresh() {
+    const started = Date.now();
+    const countryCodeConfigured = Boolean(this.countryCode);
+    this.debug('contacts.read', { outcome: 'started', countryCodeConfigured });
     try {
       const { stdout } = await this.run('/usr/bin/osascript', ['-l', 'JavaScript', script],
         { timeout: 180000, maxBuffer: 16 * 1024 * 1024 });
@@ -60,12 +65,25 @@ export class MacContacts {
       this.names = names;
       const count = [...names.values()].filter(Boolean).length;
       stats.ambiguousPhones = [...names.values()].filter(value => !value).length;
+      this.state = 'loaded';
+      this.debug('contacts.read', { outcome: count ? 'loaded' : 'empty', ...stats, uniquePhones: count,
+        elapsedMs: Date.now() - started, countryCodeConfigured });
       if (count) console.log('Mac Contacts loaded:', count, 'unique phone numbers');
       else console.warn('Mac Contacts returned no unique phone numbers. Counts:', JSON.stringify(stats),
         'Check Contacts sync, country code and Automation permissions.');
     } catch (error) {
-      console.warn('Mac Contacts could not be read (' + contactReadFailure(error) + '). Check Contacts and Automation permissions.');
+      const outcome = contactReadFailure(error);
+      this.state = 'failed';
+      this.debug('contacts.read', { outcome, elapsedMs: Date.now() - started, countryCodeConfigured });
+      console.warn('Mac Contacts could not be read (' + outcome + '). Check Contacts and Automation permissions.');
     }
   }
   lookup(id) { return this.names.get(phoneKey(id, this.countryCode)) || ''; }
+  matchStatus(id) {
+    if (this.state !== 'loaded') return 'not-loaded';
+    const key = phoneKey(id, this.countryCode);
+    if (!key) return 'invalid-phone';
+    if (!this.names.has(key)) return 'not-found';
+    return this.names.get(key) ? 'matched' : 'ambiguous';
+  }
 }

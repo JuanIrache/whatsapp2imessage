@@ -15,7 +15,17 @@ test('debug is opt-in and only logs allowlisted values', () => {
   assert.equal(lines.length, 3);
   assert.match(lines[0], /"source":"mac"/);
   assert.match(lines[1], /"detected":"eng"/);
-  assert.doesNotMatch(lines.join(' '), /Private|private|123456789|secret/);
+  assert.match(lines[0], /123456789/);
+  assert.doesNotMatch(lines.join(' '), /Private|private|secret/);
+});
+
+test('translation text and contact names are bounded and JSON escaped in debug mode', () => {
+  const lines = [];
+  const debug = createDebug(true, line => lines.push(line));
+  debug('vision.translation', { requested: 'es', outcome: 'timeout', original: 'hello\nworld' });
+  debug('contact.resolve', { id: 'a'.repeat(600), macName: 'Joe' });
+  assert.match(lines[0], /hello\\nworld/);
+  assert.equal(JSON.parse(lines[1].split(' ').at(-1)).id.length, 500);
 });
 
 test('settings diagnostics omit credentials, paths and arbitrary values', () => {

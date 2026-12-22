@@ -62,14 +62,21 @@ export async function describeImage(bytes, config, language = 'en', request = fe
   ] }]);
   const firstLanguage = detected(description, iso3[code]);
   debug('vision.language', { requested: code, detected: firstLanguage, stage: 'initial' });
-  if (code === 'en' || !config.translation?.enabled) return description;
+  if (code === 'en' || !config.translation?.enabled) {
+    debug('vision.translation', { requested: code, outcome: 'disabled', original: description });
+    return description;
+  }
   try {
     const translated = await translate(description, code, config.translation);
     const finalLanguage = detected(translated, iso3[code]);
     debug('vision.language', { requested: code, detected: finalLanguage, stage: 'translation' });
+    debug('vision.translation', { requested: code, original: description, translated,
+      outcome: finalLanguage === 'und' ? 'inconclusive' : finalLanguage === iso3[code] ? 'translated' : 'english-fallback' });
     if (finalLanguage === iso3[code] || finalLanguage === 'und') return translated;
-  } catch {
+  } catch (error) {
     debug('vision.language', { requested: code, detected: 'und', stage: 'translation' });
+    const outcome = ['timeout', 'unavailable', 'exit-failed', 'invalid-output'].includes(error?.code) ? error.code : 'failed';
+    debug('vision.translation', { requested: code, outcome, original: description });
   }
   // Keep the original description if the local translator fails.
   return description;

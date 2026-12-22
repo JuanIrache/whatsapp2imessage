@@ -70,8 +70,11 @@ export class ContactNames {
       /@(?:s\.whatsapp\.net|c\.us|hosted)$/.test(contactId(id)) ? 'phone' : 'other';
     const phoneMapped = Boolean(entry.phone) || idType === 'phone';
     const macMatch = !this.macContacts ? 'disabled' : macName ? 'matched' :
-      !phoneMapped ? 'no-phone' : 'not-found';
-    this.debug('contact.resolve', { idType, source, macEnabled: Boolean(this.macContacts), phoneMapped, macMatch });
+      !phoneMapped ? 'no-phone' : this.macContacts.matchStatus(entry.phone || id);
+    this.debug('contact.resolve', { idType, source, macEnabled: Boolean(this.macContacts), phoneMapped, macMatch,
+      macState: this.macContacts?.state || 'disabled', countryCodeConfigured: Boolean(this.macContacts?.countryCode),
+      id, phone: entry.phone || (idType === 'phone' ? id : ''), macName: macName || '',
+      savedName: entry.saved || '', profileName: entry.publicName || '', fallbackName });
     return macName || entry.saved || entry.publicName || entry.verified || fallbackName;
   }
 }

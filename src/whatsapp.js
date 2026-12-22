@@ -22,7 +22,7 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
   let connected = false;
   let retry = null;
   const seen = new Set();
-  const macContacts = useMacContacts ? new MacContacts(countryCode) : null;
+  const macContacts = useMacContacts ? new MacContacts(countryCode, undefined, debug) : null;
   const contactNames = new ContactNames(dir, macContacts, debug);
   const contactsReady = macContacts?.refresh();
   if (macContacts) {
