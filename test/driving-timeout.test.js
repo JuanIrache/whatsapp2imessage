@@ -14,8 +14,8 @@ test('warning waits for its response deadline', () => {
 });
 
 test('warning and explicit answers support configured languages', () => {
-  assert.match(shutdownWarning(1, 'en'), /YES.*1 hour/);
-  assert.match(shutdownWarning(2, 'es'), /SÍ.*2 horas/);
+  assert.equal(shutdownWarning(1, 'en'), 'Driving mode will shut down soon. Do you want to keep it on for another 1 hour?');
+  assert.match(shutdownWarning(2, 'es'), /¿Quieres.*2 horas más\?$/);
   assert.equal(shutdownAnswer('Sí!'), 'yes');
   assert.equal(shutdownAnswer('NEIN.'), 'no');
   assert.equal(shutdownAnswer('yes tell John'), null);

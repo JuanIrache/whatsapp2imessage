@@ -1,21 +1,25 @@
 import { languageCode } from './language.js';
 
 const prompts = {
-  en: ['Driving mode will shut down soon. Reply YES to keep it on for another', 'hour', 'hours', 'or NO to turn it off now.'],
-  es: ['El modo conducción se apagará pronto. Responde SÍ para mantenerlo activo durante', 'hora más', 'horas más', 'o NO para apagarlo ahora.'],
-  fr: ['Le mode conduite va bientôt s’arrêter. Répondez OUI pour le garder actif pendant', 'heure de plus', 'heures de plus', 'ou NON pour l’arrêter maintenant.'],
-  de: ['Der Fahrmodus wird bald beendet. Antworte JA, um ihn weiter aktiv zu halten für', 'Stunde', 'Stunden', 'oder NEIN, um ihn jetzt zu beenden.'],
-  it: ['La modalità guida si spegnerà presto. Rispondi SÌ per mantenerla attiva per', 'altra ora', 'altre ore', 'o NO per spegnerla ora.'],
-  pt: ['O modo de condução vai desligar em breve. Responda SIM para o manter ativo por mais', 'hora', 'horas', 'ou NÃO para desligar agora.'],
-  nl: ['De rijmodus stopt binnenkort. Antwoord JA om deze actief te houden voor', 'uur', 'uur', 'of NEE om nu te stoppen.'],
-  ca: ['El mode de conducció s’apagarà aviat. Respon SÍ per mantenir-lo actiu durant', 'hora més', 'hores més', 'o NO per apagar-lo ara.']
+  en: ['Driving mode will shut down soon. Do you want to keep it on for another', 'hour', 'hours'],
+  es: ['El modo conducción se apagará pronto. ¿Quieres mantenerlo activo durante', 'hora más', 'horas más'],
+  fr: ['Le mode conduite va bientôt s’arrêter. Voulez-vous le garder actif pendant', 'heure de plus', 'heures de plus'],
+  de: ['Der Fahrmodus wird bald beendet. Möchtest du ihn weiter aktiv halten für', 'Stunde', 'Stunden'],
+  it: ['La modalità guida si spegnerà presto. Vuoi mantenerla attiva per', 'un’altra ora', 'altre ore'],
+  pt: ['O modo de condução vai desligar em breve. Quer mantê-lo ativo por mais', 'hora', 'horas'],
+  nl: ['De rijmodus stopt binnenkort. Wil je deze actief houden voor', 'uur', 'uur'],
+  ca: ['El mode de conducció s’apagarà aviat. Vols mantenir-lo actiu durant', 'una hora més', 'hores més']
 };
+
 const yes = new Set(['yes', 'si', 'oui', 'ja', 'sim']);
 const no = new Set(['no', 'non', 'nein', 'nao', 'nee']);
 
 export function shutdownWarning(hours, language = 'en') {
-  const [start, one, many, end] = prompts[languageCode(language)];
-  return start + ' ' + hours + ' ' + (hours === 1 ? one : many) + ' ' + end;
+  const code = languageCode(language);
+  const [start, one, many] = prompts[code];
+  const duration = hours === 1 ? one : many;
+  const question = start + ' ' + (hours === 1 && ['it', 'ca'].includes(code) ? duration : hours + ' ' + duration);
+  return question + '?';
 }
 
 export function shutdownAnswer(text) {
