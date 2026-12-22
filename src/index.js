@@ -12,6 +12,7 @@ import { cleanName, formatMessage, formatMedia } from './core.js';
 import { languageCode } from './language.js';
 import { parseMediaTypes } from './media.js';
 import { transcriptionConfig, transcribeVoice } from './transcription.js';
+import { videoConfig, describeVideo } from './video.js';
 import { visionConfig, describeImage } from './vision.js';
 import { stickerFrame } from './sticker.js';
 import { ocrConfig, recognizeImage } from './ocr.js';
@@ -46,13 +47,16 @@ const composePrefix = (env.WHATSAPP_COMMAND_PREFIX || 'Hey WhatsApp').trim();
 if (!composePrefix || composePrefix.length > 64) throw new Error('WHATSAPP_COMMAND_PREFIX must contain 1–64 characters');
 const forwardMedia = parseMediaTypes(env.MEDIA_FORWARD_TYPES || '');
 const transcription = transcriptionConfig(env);
+const video = videoConfig(env);
 const vision = visionConfig(env);
 const ocr = ocrConfig(env, language);
-const visionServer = visionServerSettings(env);
+const visionServer = visionServerSettings({ ...env,
+  IMAGE_DESCRIPTIONS: vision.enabled || video.framesEnabled ? 'true' : 'false' });
 debug('settings', { messageLanguage: language, imageDescriptions: vision.enabled,
   imageTranslation: Boolean(vision.translation?.enabled), imageOcr: ocr.enabled, voiceTranscription: transcription.enabled, managedVision: Boolean(visionServer),
   composeEnabled, macContacts: env.MAC_CONTACTS_ENABLED === 'true',
-  drivingConfirmation: drivingConfirmationEnabled, forwardOriginalUrls });
+  drivingConfirmation: drivingConfirmationEnabled, forwardOriginalUrls,
+  videoDescriptions: Boolean(video.framesEnabled), videoTranscription: Boolean(video.audioEnabled) });
 let processingMedia = false;
 const maxMediaMb = positive('MEDIA_MAX_MB', 10);
 if (maxMediaMb > 100) throw new Error('MEDIA_MAX_MB must not exceed 100');
@@ -201,7 +205,8 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
   let description = null;
   const describeVoice = media === 'voice' && transcription.enabled;
   const describePhoto = (media === 'image' || media === 'sticker') && vision.enabled;
-  if ((describeVoice || describePhoto) && download && !processingMedia && activeDownloads < 2) {
+  const describeMovie = media === 'video' && video.enabled;
+  if ((describeVoice || describePhoto || describeMovie) && download && !processingMedia && activeDownloads < 2) {
     processingMedia = true;
     activeDownloads++;
     attemptedDownload = true;
@@ -209,6 +214,8 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
       file = await download(maxMediaMb * 1024 * 1024);
       if (currentSession()) {
         if (describeVoice) description = await transcribeVoice(file.bytes, transcription);
+        else if (describeMovie) description = await describeVideo(file.bytes, video, language, { debug,
+          active: currentSession, ready: async () => !stopVisionServer.ready || await stopVisionServer.ready });
         else {
           const image = media === 'sticker' ? await stickerFrame(file.bytes, env.FFMPEG_BIN || 'ffmpeg') : file.bytes;
           if (ocr.enabled) {
@@ -234,8 +241,8 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
   const proceed = await whenRecipientReady(async () => {
     if (!currentSession()) return false;
     const output = description ? formatMedia(sender, group, media, description, language) +
-      (describePhoto && text ? '\n' + text : '') :
-      describeVoice || describePhoto ? formatMedia(sender, group, media, text, language) :
+      ((describePhoto || describeMovie) && text ? '\n' + text : '') :
+      describeVoice || describePhoto || describeMovie ? formatMedia(sender, group, media, text, language) :
       media && mediaNotifications ? formatMedia(sender, group, media, detail || text, language) :
       text ? formatMessage(sender, group, text, language, reply) : null;
     if (output) {

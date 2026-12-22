@@ -4,7 +4,7 @@ const schemas = {
   'settings': { messageLanguage: ['en', 'es', 'fr', 'de', 'it', 'pt', 'nl', 'ca'],
     imageDescriptions: 'boolean', imageTranslation: 'boolean', imageOcr: 'boolean', voiceTranscription: 'boolean',
     managedVision: 'boolean', composeEnabled: 'boolean', macContacts: 'boolean',
-    drivingConfirmation: 'boolean', forwardOriginalUrls: 'boolean' },
+    drivingConfirmation: 'boolean', forwardOriginalUrls: 'boolean', videoDescriptions: 'boolean', videoTranscription: 'boolean' },
   'contact.resolve': { idType: ['phone', 'lid', 'other'], source: ['mac', 'saved', 'profile', 'verified', 'fallback', 'empty'],
     macEnabled: 'boolean', phoneMapped: 'boolean', macMatch: ['disabled', 'no-phone', 'not-found', 'matched', 'not-loaded', 'ambiguous', 'invalid-phone'],
     macState: ['disabled', 'loading', 'loaded', 'failed'], countryCodeConfigured: 'boolean',

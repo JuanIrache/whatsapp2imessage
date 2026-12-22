@@ -26,7 +26,7 @@ export function transcriptionConfig(env) {
 }
 
 // Work in a private temporary directory and remove audio and transcripts even on failure.
-export async function transcribeVoice(bytes, config, run = exec) {
+export async function transcribeVoice(bytes, config, run = exec, clipSeconds = null) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-voice-'));
   const input = path.join(dir, 'input');
   const wav = path.join(dir, 'voice.wav');
@@ -36,7 +36,7 @@ export async function transcribeVoice(bytes, config, run = exec) {
     await fs.writeFile(input, bytes, { mode: 0o600 });
     const options = { timeout: config.timeout * 1000, maxBuffer: 2 * 1024 * 1024 };
     await run(config.ffmpeg, ['-nostdin', '-hide_banner', '-loglevel', 'error', '-y',
-      '-protocol_whitelist', 'file,pipe', '-i', input, '-t', String(config.maxSeconds + 1),
+      '-protocol_whitelist', 'file,pipe', '-i', input, '-t', String(clipSeconds || config.maxSeconds + 1),
       '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', wav], options);
     // 16 kHz mono 16-bit PCM uses 32,000 bytes per second, plus the WAV header.
     const size = (await fs.stat(wav)).size;

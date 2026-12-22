@@ -239,6 +239,22 @@ An empty `MEDIA_FORWARD_TYPES` disables file downloads. Select any subset of the
 
 Photos, videos and documents are sent as attachments. Stickers are sent as image files and voice notes as audio files. Native sticker or voice-bubble presentation is not guaranteed. View-once media is never downloaded. Contacts and locations remain text notices. Attachment forwarding keeps files in memory. Optional voice transcription uses temporary files as described below.
 
+### Optional local video descriptions and transcription
+
+Set `VIDEO_DESCRIPTIONS=true` to describe sampled video frames with the same local vision server used for images. Set `VIDEO_TRANSCRIPTION=true` to transcribe the audio with whisper.cpp. Either option works independently of `IMAGE_DESCRIPTIONS` and `VOICE_TRANSCRIPTION`. Configure `LLAMA_CPP_DIR` or `VISION_SERVER_URL` for frames, and `WHISPER_CPP_BIN`, `WHISPER_CPP_MODEL` and `FFMPEG_BIN` for audio as described below.
+
+```dotenv
+VIDEO_DESCRIPTIONS=true
+VIDEO_TRANSCRIPTION=true
+VIDEO_DESCRIPTION_FRAMES=3
+VIDEO_DESCRIPTION_MAX_SECONDS=60
+FFPROBE_BIN=
+```
+
+The bridge samples 1–5 frames across the first configured number of seconds. `ffprobe` defaults to the executable beside `FFMPEG_BIN`, or to `ffprobe` on PATH. The audio is limited to the shorter of the video limit and `TRANSCRIPTION_MAX_SECONDS`. Whisper transcribes speech in its original language using `TRANSCRIPTION_LANGUAGE`. Frame descriptions follow the image translation settings. When both succeed, their text is included in one iMessage with separate scene and speech labels. Captions are included too. A missing audio track or failed frame does not prevent the other results from being sent.
+
+Frame sampling can miss fast actions, and Whisper does not describe music or sound effects. Processing can take several minutes on older Macs. Temporary files are removed after processing. Attachment forwarding remains controlled by `MEDIA_FORWARD_TYPES`.
+
 BlueBubbles may require macOS Automation permission for attachment sending. Keep its API private. Test on your iPhone first. Tesla may only read the text notice aloud.
 
 ### Optional voice memo transcription
