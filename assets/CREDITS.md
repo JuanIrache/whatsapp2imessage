@@ -2,11 +2,18 @@
 
 ## Jokes
 
-`jokes.json` contains subsets of the locale files from [OpenVoiceOS ovos-skill-icanhazdadjokes](https://github.com/OpenVoiceOS/ovos-skill-icanhazdadjokes), downloaded from the dev branch. The project is distributed under Apache 2.0; its license is included as `LICENSE-OpenVoiceOS.txt`. We extracted the dad joke files, and the French general joke file, removed empty, very short, long and template-containing entries, and deduplicated exact lines. No runtime network access is needed.
+`jokes.json` is an offline collection. No jokes were machine-translated for this update. Short entries were extracted, whitespace was collapsed, and exact duplicates were removed. The collections are not a guarantee of native authorship or popularity. Some upstream collections contain material from other sources. `joke-attribution.json` records available Italian author credits and Catalan source links by zero-based entry index.
 
-The upstream project credits [icanhazdadjoke](https://icanhazdadjoke.com/), [mshwery/dad-jokes-api](https://github.com/mshwery/dad-jokes-api), [pyjokes](https://github.com/pyjokes/pyjokes), [ICNDB](http://www.icundb.com/), [Stack Overflow](https://stackoverflow.com/questions/234075/what-is-your-best-programmer-joke), [Blagues-API](https://github.com/Blagues-API/blagues-api/) and [Puntuguese](https://github.com/Superar/Puntuguese). The selected files exclude the dedicated developer and Chuck Norris collections, which upstream identifies as CC BY-SA. Upstream does not provide per-joke provenance or confirm rights for every joke. Review underlying rights before redistributing this collection. Some translations are machine-generated and have not been reviewed by native speakers.
+- English: [OpenVoiceOS ovos-skill-icanhazdadjokes](https://github.com/OpenVoiceOS/ovos-skill-icanhazdadjokes), Apache 2.0. Its upstream sources and limitations are documented in the project. License in `LICENSE-OpenVoiceOS.txt`.
+- Spanish: selected short entries from Debian [fortunes-es](https://packages.debian.org/fortunes-es), especially `varios` and `informatica`. The maintainers presume the texts public domain and invite reports of exceptions. See `NOTICE-fortunes-es.txt`.
+- French: [Blagues-API](https://github.com/Blagues-API/blagues-api), global and developer categories, MIT. See `LICENSE-Blagues-API.txt`.
+- German: [Flachwitze](https://github.com/derphilipp/Flachwitze), GPL-3.0. The German entries retain that license. The source list is the upstream README and the license is included in `LICENSE-Flachwitze-GPL-3.0.txt`.
+- Italian: [fortune-it](https://packages.debian.org/fortunes-it), selected entries from `zuse` and `definizioni`. The maintainers allow redistribution and presume public-domain status, while acknowledging third-party quotations. Available author names are in the attribution file. See `NOTICE-fortunes-it.txt`.
+- Portuguese: [Charadas](https://github.com/kivson/charadas), MIT. See `LICENSE-Charadas.txt`. The upstream project says its entries were collected from the web.
+- Dutch: 12 locally written examples remain while a larger collection with clear reuse terms is sought.
+- Catalan: selected [Tocat del Bolet](https://tocatdelbolet.cat/) collections, which invite sharing with attribution. The source name is included in the forwarded joke and individual URLs are recorded in the attribution file. Permission for redistribution in a software bundle has not been independently established.
 
-Source archive SHA-256 `f851794a7c89123141ca76b832f7f82831b173f088ae0e92cf956772ad0b6b32`.
+Jokes can have copyright in their wording, and collections can have separate rights. A repository license does not establish the rights to every third-party entry. Review these sources before publishing or redistributing the bundle. The German data is separately GPL-licensed and should be considered when distributing the combined collection.
 
 ## Profanity lists
 

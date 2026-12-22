@@ -516,7 +516,7 @@ Before shutting down on timeout, the bridge sends a warning in `MESSAGE_LANGUAGE
 
 The start confirmation is delayed by `DRIVING_CONFIRMATION_DELAY_SECONDS` (default 10, set to 0 for immediate delivery). This gives the car time to connect. The time comes from the Mac's local clock and the wording follows `MESSAGE_LANGUAGE`. When conversation creation is enabled, the confirmation also tells you the configured command, and asks you to reply with the prefix alone or with the person’s name. The prefix comes from `WHATSAPP_COMMAND_PREFIX`.
 
-With `DRIVING_CONFIRMATION_JOKE=true`, the bridge draws from a shuffled local collection of hundreds of jokes per supported language. It avoids repeats until that language's collection is exhausted during the current process. The collection includes machine translations and some jokes may be unsuitable or awkward. See [data credits](assets/CREDITS.md).
+With `DRIVING_CONFIRMATION_JOKE=true`, the bridge draws from a shuffled local collection of short jokes per supported language. It avoids repeats until that language's collection is exhausted during the current process. The offline collections use language-specific sources where available. Collection sizes vary considerably, especially for Dutch and Catalan. Some jokes may be unsuitable or awkward. See [data credits](assets/CREDITS.md).
 
 Set `DRIVING_CONFIRMATION=false` to disable the confirmation. Set `DRIVING_CONFIRMATION_JOKE=true` to add a short joke in the selected language. Jokes are off by default. Confirmations count toward the normal iMessage limits. With `CONTROL_ACK=true`, other control events also receive acknowledgments.
 
