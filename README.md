@@ -520,6 +520,8 @@ With `DRIVING_CONFIRMATION_JOKE=true`, the bridge draws from a shuffled local co
 
 Set `DRIVING_CONFIRMATION=false` to disable the confirmation. Set `DRIVING_CONFIRMATION_JOKE=true` to add a short joke in the selected language. Jokes are off by default. Confirmations count toward the normal iMessage limits. With `CONTROL_ACK=true`, other control events also receive acknowledgments.
 
+When an active driving session ends through `OFF`, `BTOFF`, or `ARRIVE`, the bridge sends an iMessage explaining the reason in `MESSAGE_LANGUAGE`. This also works with `CONTROL_ACK=false` and counts toward the normal message limits. Timeout shutdowns do not send this additional message.
+
 Driving mode and Bluetooth and home signals reset on process restart. If the bridge restarts mid-drive, send the prefixed `ON` command manually or wait for fresh events. Manual OFF, Bluetooth disconnection and arriving home stop forwarding immediately.
 
 ## 5. Start automatically on macOS

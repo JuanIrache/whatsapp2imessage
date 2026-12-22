@@ -1,5 +1,25 @@
+import { languageCode } from './language.js';
+
 export const drivingEvents = new Set(['BTON', 'BTOFF', 'LEAVE', 'ARRIVE']);
 const controls = new Set([...drivingEvents, 'ON', 'OFF', 'STATUS']);
+
+const endReasons = {
+  en: ['Driving mode ended', 'OFF command', 'Bluetooth disconnected', 'arrived home'],
+  es: ['Modo conducción desactivado', 'comando OFF', 'Bluetooth desconectado', 'llegada a casa'],
+  fr: ['Mode conduite arrêté', 'commande OFF', 'Bluetooth déconnecté', 'retour à la maison'],
+  de: ['Fahrmodus beendet', 'OFF-Befehl', 'Bluetooth getrennt', 'zu Hause angekommen'],
+  it: ['Modalità guida disattivata', 'comando OFF', 'Bluetooth disconnesso', 'arrivo a casa'],
+  pt: ['Modo de condução desativado', 'comando OFF', 'Bluetooth desligado', 'chegada a casa'],
+  nl: ['Rijmodus gestopt', 'OFF-opdracht', 'Bluetooth verbroken', 'thuis aangekomen'],
+  ca: ['Mode de conducció desactivat', 'ordre OFF', 'Bluetooth desconnectat', 'arribada a casa']
+};
+
+export function drivingEnded(reason, language = 'en') {
+  const [message, off, bluetooth, home] = endReasons[languageCode(language)];
+  const detail = { OFF: off, BTOFF: bluetooth, ARRIVE: home }[reason];
+  if (!detail) throw new Error('Unknown driving end reason');
+  return message + ' (' + detail + ').';
+}
 
 export function validatePrefix(prefix) {
   if (!/^\S{1,64}$/.test(prefix)) throw new Error('CONTROL_PREFIX must be 1–64 non-whitespace characters');

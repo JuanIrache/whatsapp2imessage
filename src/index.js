@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import { Store } from './store.js';
 import { createDebug } from './debug.js';
 import { bridgeVersion, formatVersion } from './version.js';
-import { DrivingSignals, drivingEvents, parseControl, validatePrefix } from './driving.js';
+import { DrivingSignals, drivingEnded, drivingEvents, parseControl, validatePrefix } from './driving.js';
 import { expiryAction, shutdownAnswer, shutdownWarning } from './driving-timeout.js';
 import { BlueBubbles, normalizeHandle } from './imessage.js';
 import { MessagesDb } from './messages-db.js';
@@ -128,6 +128,11 @@ function stopDriving() {
   clearTimeout(confirmationTimer);
   incomingMessages.length = 0;
   clearPendingReply();
+}
+
+async function confirmDrivingEnd(reason) {
+  try { await sendIMessage(drivingEnded(reason, language)); }
+  catch { console.warn('Driving end confirmation could not be sent'); }
 }
 
 function confirmDrivingStart(wasActive) {
@@ -281,10 +286,14 @@ async function receiveMessage(message) {
     const wasActive = store.active();
     const ready = signals.update(command);
     if (ready && !store.active()) activateDriving();
-    if (!ready) stopDriving();
+    if (command === 'BTOFF' || command === 'ARRIVE') stopDriving();
     store.mark(message.id);
     console.log('Driving event:', command, 'Bluetooth:', signals.bluetooth,
       'Away:', signals.away, 'Mode:', store.active() ? 'ON' : 'OFF');
+    if (wasActive && !store.active()) {
+      await confirmDrivingEnd(command);
+      return;
+    }
     const confirmed = confirmDrivingStart(wasActive);
     if (!confirmed && env.CONTROL_ACK === 'true') await sendIMessage('Driving mode ' + (store.active() ? 'ON' : 'OFF'));
     return;
@@ -295,6 +304,10 @@ async function receiveMessage(message) {
     if (command === 'OFF') stopDriving();
     store.mark(message.id);
     console.log('Driving mode:', store.active() ? 'ON' : 'OFF');
+    if (command === 'OFF' && wasActive) {
+      await confirmDrivingEnd(command);
+      return;
+    }
     const confirmed = command === 'ON' && confirmDrivingStart(wasActive);
     if (!confirmed && (command === 'STATUS' || env.CONTROL_ACK === 'true'))
       await sendIMessage('Driving mode ' + (store.active() ? 'ON' : 'OFF'));

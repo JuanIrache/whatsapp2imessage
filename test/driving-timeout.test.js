@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { expiryAction, shutdownAnswer, shutdownWarning } from '../src/driving-timeout.js';
+import { drivingEnded } from '../src/driving.js';
+
+test('driving end confirmations identify the cause in the configured language', () => {
+  assert.equal(drivingEnded('OFF'), 'Driving mode ended (OFF command).');
+  assert.equal(drivingEnded('BTOFF', 'es'), 'Modo conducción desactivado (Bluetooth desconectado).');
+  assert.equal(drivingEnded('ARRIVE', 'es'), 'Modo conducción desactivado (llegada a casa).');
+  assert.throws(() => drivingEnded('timeout'));
+});
 
 test('recent replies postpone warning until the activity window ends', () => {
   assert.deepEqual(expiryAction({ deadline: 100, lastReplyAt: 90 }, 99, 30), { type: 'wait' });
