@@ -488,6 +488,7 @@ process.once('exit', stopVisionServer);
 socket = await startWhatsApp({
   dir, onMessage: receiveWhatsApp, debug,
   useMacContacts: env.MAC_CONTACTS_ENABLED === 'true', countryCode: env.MAC_CONTACTS_COUNTRY_CODE || '',
+  ignoreMuted: env.IGNORE_MUTED_CHATS !== 'false',
   onActivity: ({ chat, sender, group }) => { if (composeEnabled) store.trackContact(chat, sender, group); },
   onHistory: (chats, contacts) => { if (composeEnabled) store.mergeContacts(historyContacts(chats, contacts)); }
 });

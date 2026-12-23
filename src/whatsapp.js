@@ -7,12 +7,13 @@ import { replyContext } from './reply-context.js';
 import { collectMedia } from './media.js';
 import { ContactNames, contactId, linkPhoneIdentity } from './contact-names.js';
 import { MacContacts } from './mac-contacts.js';
+import { ChatMutes } from './chat-mutes.js';
 
 const quiet = { level: 'silent', trace() {}, debug() {}, info() {}, warn() {}, error() {}, fatal() {},
   child() { return this; } };
 
 export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onHistory = () => {},
-  useMacContacts = false, countryCode = '', debug = () => {} }) {
+  useMacContacts = false, countryCode = '', ignoreMuted = true, debug = () => {} }) {
   const authDir = path.join(dir, 'whatsapp-auth');
   const pairing = pairingQr(dir);
   await fs.mkdir(authDir, { recursive: true, mode: 0o700 });
@@ -24,6 +25,7 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
   const seen = new Set();
   const macContacts = useMacContacts ? new MacContacts(countryCode, undefined, debug) : null;
   const contactNames = new ContactNames(dir, macContacts, debug);
+  const mutes = new ChatMutes(dir);
   const contactsReady = macContacts?.refresh();
   if (macContacts) {
     setInterval(() => void macContacts.refresh(), 30 * 60 * 1000).unref();
@@ -36,9 +38,15 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
     const updateNames = contacts => contactNames.update(contacts);
     instance.ev.on('contacts.upsert', updateNames);
     instance.ev.on('contacts.update', updateNames);
-    instance.ev.on('lid-mapping.update', ({ lid, pn }) => linkPhoneIdentity(contactNames, lid, pn));
+    instance.ev.on('lid-mapping.update', ({ lid, pn }) => {
+      linkPhoneIdentity(contactNames, lid, pn);
+      mutes.link(lid, pn);
+    });
+    instance.ev.on('chats.upsert', chats => mutes.update(chats));
+    instance.ev.on('chats.update', chats => mutes.update(chats));
     instance.ev.on('messaging-history.set', ({ chats, contacts }) => {
       updateNames(contacts || []);
+      mutes.update(chats || [], true);
       onHistory(chats || [], contacts || []);
     });
     instance.ev.on('creds.update', () => saveCreds().catch(err => console.error('Credential save failed:', err.message)));
@@ -68,6 +76,7 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
       for (const msg of messages) {
         const chat = msg.key?.remoteJid;
         if (!chat || chat === 'status@broadcast' || chat.endsWith('@newsletter') || chat.endsWith('@broadcast')) continue;
+        if (!chat.endsWith('@g.us')) mutes.link(chat, msg.key.remoteJidAlt);
         const id = chat + ':' + msg.key.id;
         if (seen.has(id)) continue;
         seen.add(id);
@@ -78,6 +87,10 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
         if (chat.endsWith('@g.us')) {
           try { group = (await instance.groupMetadata(chat)).subject || chat; }
           catch { group = chat; }
+        }
+        if (!msg.key.fromMe && ignoreMuted && mutes.isMuted(chat)) {
+          onActivity({ chat, sender: contactNames.resolve(chat), group });
+          continue;
         }
         if (msg.key.fromMe) {
           onActivity({ chat, sender: contactNames.resolve(chat), group });
