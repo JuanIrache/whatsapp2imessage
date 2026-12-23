@@ -292,7 +292,8 @@ async function receiveMessage(message) {
   if (drivingEvents.has(command)) {
     const wasActive = store.active();
     const ready = signals.update(command);
-    if (ready && !store.active()) activateDriving();
+    // Positive signals renew an active session even if no disconnect was received.
+    if ((command === 'BTON' || command === 'LEAVE') && (ready || wasActive)) activateDriving();
     if (command === 'BTOFF' || command === 'ARRIVE') stopDriving();
     store.mark(message.id);
     console.log('Driving event:', command, 'Bluetooth:', signals.bluetooth,

@@ -526,7 +526,7 @@ For simpler automation, use `!t ON` and `!t OFF` directly on any triggers you ch
 
 All controls require the prefix. Bare `ON` and `OFF` are treated as WhatsApp replies, so they cannot accidentally toggle forwarding.
 
-Driving mode starts with a deadline of `DRIVING_HOURS` (default 5). A successful WhatsApp reply from your iPhone in the last `DRIVING_ACTIVITY_MINUTES` (default 30) postpones the deadline until that activity window ends.
+Driving mode starts with a deadline of `DRIVING_HOURS` (default 5). Each new `ON`, `BTON`, or `LEAVE` command while driving resets the deadline to the full duration, even if no disconnect or arrival command was received. Starting automatically still requires both Bluetooth and away signals. A successful WhatsApp reply from your iPhone in the last `DRIVING_ACTIVITY_MINUTES` (default 30) postpones the deadline until that activity window ends.
 
 Before shutting down on timeout, the bridge sends a warning in `MESSAGE_LANGUAGE`. The warning asks whether to keep driving mode on for another `DRIVING_EXTENSION_HOURS` (default 1). Reply **YES** (or the equivalent in `MESSAGE_LANGUAGE`) to extend it, or **NO** to stop immediately. If you do not answer within `DRIVING_WARNING_RESPONSE_SECONDS` (default 120), it stops. An unrecognized answer leaves the question pending. Incoming WhatsApp messages wait in memory during the question and resume after YES. Stopping or restarting discards waiting messages. If the warning cannot be sent after three attempts, the bridge stops for safety.
 
