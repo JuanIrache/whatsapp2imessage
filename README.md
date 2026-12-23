@@ -166,7 +166,12 @@ On macOS, the bridge opens the current pairing QR in Preview each time it refres
 
 Send `!t ON` from your iPhone to the bridge's **separate Apple Account email**. The terminal should report `Driving mode: ON`. Send a WhatsApp to the linked account from another account to test forwarding. Reply normally to send to the latest forwarded chat.
 
-Messages appear as `Ana says: Hola` or `Ana (Family) says: Hola` by default. Group replies return to the group. Reactions and historical messages are skipped.
+Messages appear as `Ana says: Hola` or `Ana (Family) says: Hola` by default. Group replies return to the group. Historical messages are skipped. Reactions are described in the configured language, for example `Ana reacted 👍 to your message.` See [Reactions](#reactions) for settings.
+
+### Reactions
+
+`FORWARD_REACTIONS` accepts `none`, `mine` (the default), or `all`. These settings forward incoming emoji reactions to no messages, only your own WhatsApp messages, or all messages respectively. For other people's messages the bridge names the original author when it can identify them. If the author is unavailable, `all` uses a generic message label. Removing a reaction and reactions you make yourself are ignored. Muted chats and driving mode still apply.
+
 
 ### Choosing a recipient
 

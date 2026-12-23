@@ -8,7 +8,7 @@ import { DrivingSignals, drivingEnded, drivingEvents, parseControl, validatePref
 import { expiryAction, shutdownAnswer, shutdownWarning } from './driving-timeout.js';
 import { BlueBubbles, normalizeHandle } from './imessage.js';
 import { MessagesDb } from './messages-db.js';
-import { cleanName, formatMessage, formatMedia } from './core.js';
+import { cleanName, formatMessage, formatMedia, formatReaction } from './core.js';
 import { languageCode } from './language.js';
 import { parseMediaTypes } from './media.js';
 import { transcriptionConfig, transcribeVoice } from './transcription.js';
@@ -218,7 +218,7 @@ async function drainMessages() {
   } finally { drainingMessages = false; }
 }
 
-async function forwardWhatsApp({ chat, sender, group, text: originalText, detail, media, download, reply }, session) {
+async function forwardWhatsApp({ chat, sender, group, text: originalText, detail, media, download, reply, reaction }, session) {
   const currentSession = () => store.active() && sessionId === session;
   if (!currentSession()) return;
   await whenRecipientReady(() => {});
@@ -264,7 +264,7 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
   let sentText = false;
   const proceed = await whenRecipientReady(async () => {
     if (!currentSession()) return false;
-    const output = description ? formatMedia(sender, group, media, description, language) +
+    const output = reaction ? formatReaction(sender, group, reaction, language) : description ? formatMedia(sender, group, media, description, language) +
       ((describePhoto || describeMovie) && text ? '\n' + text : '') :
       describeVoice || describePhoto || describeMovie ? formatMedia(sender, group, media, text, language) :
       media && mediaNotifications ? formatMedia(sender, group, media, detail || text, language) :
@@ -489,6 +489,7 @@ socket = await startWhatsApp({
   dir, onMessage: receiveWhatsApp, debug,
   useMacContacts: env.MAC_CONTACTS_ENABLED === 'true', countryCode: env.MAC_CONTACTS_COUNTRY_CODE || '',
   ignoreMuted: env.IGNORE_MUTED_CHATS !== 'false',
+  reactions: env.FORWARD_REACTIONS || 'mine',
   onActivity: ({ chat, sender, group }) => { if (composeEnabled) store.trackContact(chat, sender, group); },
   onHistory: (chats, contacts) => { if (composeEnabled) store.mergeContacts(historyContacts(chats, contacts)); }
 });

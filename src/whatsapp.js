@@ -8,12 +8,13 @@ import { collectMedia } from './media.js';
 import { ContactNames, contactId, linkPhoneIdentity } from './contact-names.js';
 import { MacContacts } from './mac-contacts.js';
 import { ChatMutes } from './chat-mutes.js';
+import { MessageAuthors, reactionMode } from './reactions.js';
 
 const quiet = { level: 'silent', trace() {}, debug() {}, info() {}, warn() {}, error() {}, fatal() {},
   child() { return this; } };
 
 export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onHistory = () => {},
-  useMacContacts = false, countryCode = '', ignoreMuted = true, debug = () => {} }) {
+  useMacContacts = false, countryCode = '', ignoreMuted = true, reactions = 'mine', debug = () => {} }) {
   const authDir = path.join(dir, 'whatsapp-auth');
   const pairing = pairingQr(dir);
   await fs.mkdir(authDir, { recursive: true, mode: 0o700 });
@@ -23,6 +24,9 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
   let connected = false;
   let retry = null;
   const seen = new Set();
+  const authors = new MessageAuthors();
+  const reactionSetting = reactionMode(reactions);
+  const seenReactions = new Set();
   const macContacts = useMacContacts ? new MacContacts(countryCode, undefined, debug) : null;
   const contactNames = new ContactNames(dir, macContacts, debug);
   const mutes = new ChatMutes(dir);
@@ -44,7 +48,8 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
     });
     instance.ev.on('chats.upsert', chats => mutes.update(chats));
     instance.ev.on('chats.update', chats => mutes.update(chats));
-    instance.ev.on('messaging-history.set', ({ chats, contacts }) => {
+    instance.ev.on('messaging-history.set', ({ chats, contacts, messages }) => {
+      for (const msg of messages || []) authors.remember(msg.key);
       updateNames(contacts || []);
       mutes.update(chats || [], true);
       onHistory(chats || [], contacts || []);
@@ -71,9 +76,49 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
         retry = setTimeout(connect, 5000);
       }
     });
+    const ownIds = () => [instance.user?.id, instance.user?.lid, state.creds.me?.id, state.creds.me?.lid]
+      .filter(Boolean).map(contactId);
+    async function resolveName(id, alternate = '', fallback = '') {
+      if (!alternate && /@lid$/.test(id || '')) {
+        try { alternate = await instance.signalRepository.lidMapping.getPNForLID(id); }
+        catch { /* No locally available phone mapping. */ }
+      }
+      linkPhoneIdentity(contactNames, id, alternate);
+      return contactNames.resolve(id, fallback || (id || '').split('@')[0]);
+    }
+    instance.ev.on('messages.reaction', async events => {
+      if (reactionSetting === 'none') return;
+      for (const { key, reaction } of events) {
+        const chat = key?.remoteJid;
+        const actor = reaction?.key;
+        if (!chat || !actor || actor.fromMe || !reaction.text ||
+          chat === 'status@broadcast' || chat.endsWith('@newsletter') || chat.endsWith('@broadcast')) continue;
+        const eventId = chat + ':' + (actor.id || '') + ':' + reaction.text;
+        if (actor.id && seenReactions.has(eventId)) continue;
+        if (actor.id) {
+          seenReactions.add(eventId);
+          if (seenReactions.size > 2000) seenReactions.delete(seenReactions.values().next().value);
+        }
+        const target = authors.resolve(key, chat, ownIds());
+        if (reactionSetting === 'mine' && !target?.own) continue;
+        if (ignoreMuted && mutes.isMuted(chat)) continue;
+        try {
+          await contactsReady;
+          let group = '';
+          if (chat.endsWith('@g.us')) {
+            try { group = (await instance.groupMetadata(chat)).subject || chat; }
+            catch { group = chat; }
+          }
+          const sender = await resolveName(group ? actor.participant : chat, group ? actor.participantAlt : actor.remoteJidAlt);
+          const author = target?.id ? await resolveName(target.id) : '';
+          await onMessage({ chat, sender, group, reaction: { emoji: reaction.text, own: Boolean(target?.own), author } });
+        } catch (err) { console.error('WhatsApp reaction forwarding failed:', err.message); }
+      }
+    });
     instance.ev.on('messages.upsert', async ({ messages, type }) => {
       if (type !== 'notify') return;
       for (const msg of messages) {
+        authors.remember(msg.key);
         const chat = msg.key?.remoteJid;
         if (!chat || chat === 'status@broadcast' || chat.endsWith('@newsletter') || chat.endsWith('@broadcast')) continue;
         if (!chat.endsWith('@g.us')) mutes.link(chat, msg.key.remoteJidAlt);
@@ -140,7 +185,9 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
     contactName(id, fallback = '') { return contactNames.resolve(id, fallback); },
     async sendMessage(chat, content) {
       if (!connected) throw new Error('WhatsApp is disconnected');
-      return current.sendMessage(chat, content);
+      const sent = await current.sendMessage(chat, content);
+      authors.remember(sent?.key);
+      return sent;
     }
   };
 }

@@ -1,6 +1,7 @@
 import { phrases } from './language.js';
 import { sharedDetail } from './shared-details.js';
 import { replyPhrase } from './reply-context.js';
+import { reactionText } from './reactions.js';
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const emoji = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|\u20e3/u;
@@ -19,6 +20,10 @@ function labelFor(sender, group) {
   const name = cleanName(sender);
   const groupName = cleanName(group);
   return `${name}${groupName ? ` (${groupName})` : ''}`;
+}
+
+export function formatReaction(sender, group, reaction, language = 'en') {
+  return reactionText(labelFor(sender, group), reaction, language);
 }
 
 export function formatMessage(sender, group, text, language = 'en', reply = null) {
