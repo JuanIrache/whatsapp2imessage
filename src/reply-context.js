@@ -19,11 +19,12 @@ export function replyContext(message) {
   return null;
 }
 
-const yourself = { en: 'you', es: 'ti', fr: 'vous', de: 'dir', it: 'te', pt: 'você', nl: 'jou', ca: 'tu' };
+const ownPhrases = { en: 'replied to you', es: 'te respondió', fr: 'vous a répondu', de: 'hat dir geantwortet',
+  it: 'ti ha risposto', pt: 'respondeu a você', nl: 'heeft jou geantwoord', ca: 't’ha respost' };
 
 export function replyPhrase(sender, language, quotedName = '', own = false) {
   const code = languageCode(language);
-  if (own) quotedName = yourself[code];
+  if (own) return sender + ' ' + ownPhrases[code];
   const [generic, named] = phrases[code];
   return sender + ' ' + (quotedName ? named + ' ' + quotedName : generic);
 }

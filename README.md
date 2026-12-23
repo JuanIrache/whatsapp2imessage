@@ -172,6 +172,7 @@ Messages appear as `Ana says: Hola` or `Ana (Family) says: Hola` by default. Gro
 
 `FORWARD_REACTIONS` accepts `none`, `mine` (the default), or `all`. These settings forward incoming emoji reactions to no messages, only your own WhatsApp messages, or all messages respectively. For other people's messages the bridge names the original author when it can identify them. If the author is unavailable, `all` uses a generic message label. Removing a reaction and reactions you make yourself are ignored. Muted chats and driving mode still apply.
 
+When WhatsApp supplies quoted-message metadata, text and media replies to your own messages are labeled e.g. `Ana replied to you: Hello`. Other replies name the original author when available. The bridge keeps a bounded in-memory cache of message authors to help identify replies and reactions. Older messages may lack that information after a restart.
 
 ### Choosing a recipient
 

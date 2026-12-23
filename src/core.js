@@ -31,9 +31,10 @@ export function formatMessage(sender, group, text, language = 'en', reply = null
   return `${labelFor(sender, group)} ${phrases(language).says}: ${text}`;
 }
 
-export function formatMedia(sender, group, media, caption, language = 'en') {
+export function formatMedia(sender, group, media, caption, language = 'en', reply = null) {
   const phrase = phrases(language)[media];
   if (!phrase || media === 'says') throw new Error('Unknown media type');
+  if (reply) return replyPhrase(labelFor(sender, group), language, cleanName(reply.name), reply.own) + ': ' + phrase + (caption ? ': ' + caption : '');
   return `${labelFor(sender, group)} ${phrase}${caption ? ': ' + caption : ''}`;
 }
 

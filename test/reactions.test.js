@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MessageAuthors, reactionMode } from '../src/reactions.js';
-import { formatReaction, formatMessage } from '../src/core.js';
+import { formatReaction, formatMessage, formatMedia } from '../src/core.js';
 
 test('reaction settings default to mine and reject unknown values', () => {
   assert.equal(reactionMode(), 'mine');
@@ -27,4 +27,9 @@ test('format reactions and replies to the user in the configured language', () =
   assert.equal(formatReaction('Ana', 'Family', { emoji: '👍', own: true }, 'es'), 'Ana (Family) reaccionó 👍 a tu mensaje.');
   assert.equal(formatReaction('Ana', '', { emoji: '❤️', author: 'José' }, 'es'), 'Ana reaccionó ❤️ a un mensaje de José.');
   assert.equal(formatReaction('Ana', '', { emoji: '👍' }), 'Ana reacted 👍 to a message.');
+  assert.equal(formatMessage('Ana', '', 'Hola', 'es', { own: true }), 'Ana te respondió: Hola');
+});
+
+test('labels media replies to your messages', () => {
+  assert.equal(formatMedia('Ana', '', 'image', '', 'en', { own: true }), 'Ana replied to you: sent an image');
 });

@@ -264,10 +264,10 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
   let sentText = false;
   const proceed = await whenRecipientReady(async () => {
     if (!currentSession()) return false;
-    const output = reaction ? formatReaction(sender, group, reaction, language) : description ? formatMedia(sender, group, media, description, language) +
+    const output = reaction ? formatReaction(sender, group, reaction, language) : description ? formatMedia(sender, group, media, description, language, reply) +
       ((describePhoto || describeMovie) && text ? '\n' + text : '') :
-      describeVoice || describePhoto || describeMovie ? formatMedia(sender, group, media, text, language) :
-      media && mediaNotifications ? formatMedia(sender, group, media, detail || text, language) :
+      describeVoice || describePhoto || describeMovie ? formatMedia(sender, group, media, text, language, reply) :
+      media && mediaNotifications ? formatMedia(sender, group, media, detail || text, language, reply) :
       text ? formatMessage(sender, group, text, language, reply) : null;
     if (output) {
       if (!await sendIMessage(censor(output))) return false;

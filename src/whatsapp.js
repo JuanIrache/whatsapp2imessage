@@ -154,16 +154,9 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
         const context = replyContext(mediaMessage);
         let reply = null;
         if (context) {
-          const participant = context.participant;
-          const ownIds = [instance.user?.id, instance.user?.lid, state.creds.me?.id, state.creds.me?.lid]
-            .filter(Boolean).map(contactId);
-          const quotedId = contactId(participant);
-          if (/@lid$/.test(quotedId)) {
-            try { linkPhoneIdentity(contactNames, quotedId, await instance.signalRepository.lidMapping.getPNForLID(quotedId)); }
-            catch { /* No locally available phone mapping. */ }
-          }
-          const own = Boolean(quotedId && ownIds.includes(quotedId));
-          const name = !own && participant ? contactNames.resolve(participant) : '';
+          const target = authors.resolve({ id: context.stanzaId, participant: context.participant }, chat, ownIds());
+          const own = Boolean(target?.own);
+          const name = !own && target?.id ? await resolveName(target.id) : '';
           reply = { name, own };
         }
         const file = mediaMessage?.imageMessage || mediaMessage?.stickerMessage || mediaMessage?.audioMessage ||
