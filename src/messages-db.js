@@ -7,6 +7,20 @@ import { normalizeHandle } from './imessage.js';
 const exec = promisify(execFile);
 const sqlString = value => "'" + value.replaceAll("'", "''") + "'";
 
+// Messages uses seconds or nanoseconds since 2001, depending on macOS.
+export function messageDate(raw) {
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const milliseconds = 978307200000 + (value > 1e12 ? value / 1e6 : value * 1000);
+  return Number.isSafeInteger(Math.round(milliseconds)) ? Math.round(milliseconds) : null;
+}
+
+function directChat(chat, address) {
+  if (typeof chat !== 'string') return false;
+  const match = chat.match(/^(?:iMessage|any);-;(.+)$/i);
+  return Boolean(match && normalizeHandle(match[1]) === address);
+}
+
 function databaseMessage(row, address) {
   const from = normalizeHandle(row.sender);
   if (from !== address || !row.guid || typeof row.text !== 'string' || !row.text.trim()) return null;
@@ -44,6 +58,24 @@ export class MessagesDb {
     const id = Number(rows[0]?.id);
     if (!Number.isSafeInteger(id) || id < 0) throw new Error('Invalid Messages database cursor');
     this.baseline = this.cursor = id;
+  }
+  async outgoingBaseline() {
+    const rows = await this.query('SELECT COALESCE(MAX(ROWID), 0) AS id FROM message;');
+    const id = Number(rows[0]?.id);
+    if (!Number.isSafeInteger(id) || id < 0) throw new Error('Invalid Messages database cursor');
+    return id;
+  }
+  async questionDelivery({ afterRow, guid, text }) {
+    if (!Number.isSafeInteger(afterRow) || afterRow < 0) return null;
+    const match = guid ? `m.guid = ${sqlString(guid)}` : `m.ROWID > ${afterRow} AND m.text = ${sqlString(text)}`;
+    const rows = await this.query(`
+      SELECT m.guid, m.date_delivered AS delivered, c.guid AS chat
+      FROM message m JOIN chat_message_join j ON j.message_id = m.ROWID
+      JOIN chat c ON c.ROWID = j.chat_id
+      WHERE ${match} AND m.is_from_me = 1 AND m.service = 'iMessage'
+      ORDER BY m.ROWID ASC LIMIT 100;`);
+    const row = rows.find(item => item.guid && directChat(item.chat, this.address));
+    return row ? { guid: row.guid, deliveredAt: messageDate(row.delivered) } : null;
   }
   async pollOnce(onMessage) {
     // Revisit recent rows in case text or chat links were added after insertion.

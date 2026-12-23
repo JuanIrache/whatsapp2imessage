@@ -21,6 +21,7 @@ import { describeLinks } from './links.js';
 import { profanityFilter } from './filter.js';
 import { composeList, drivingConfirmation, historyContacts, noContacts, notice, parseComposeCommand, parseComposedMessage, selectContacts } from './compose.js';
 import { CHOICE_EXPIRY_MS, planReply, question, failureMessage, selectChoice } from './replies.js';
+import { questionWindow, updateQuestionWindow, questionExpired } from './question-window.js';
 import { startWhatsApp } from './whatsapp.js';
 
 if (fs.existsSync('.env')) {
@@ -70,6 +71,7 @@ if (!Number.isSafeInteger(confirmationDelay) || confirmationDelay < 0 || confirm
 const activityMinutes = positive('DRIVING_ACTIVITY_MINUTES', 30);
 const extensionHours = positive('DRIVING_EXTENSION_HOURS', 1);
 const responseSeconds = positive('DRIVING_WARNING_RESPONSE_SECONDS', 120);
+const deliverySeconds = positive('QUESTION_DELIVERY_MAX_SECONDS', 900);
 const dailyLimit = positive('MAX_MESSAGES_PER_DAY', 100);
 const minuteLimit = positive('MAX_MESSAGES_PER_MINUTE', 20);
 const blueBubbles = new BlueBubbles({
@@ -114,6 +116,28 @@ async function sendIMessage(text) {
   await blueBubbles.send(text);
   console.log('iMessage submitted');
   return true;
+}
+
+async function sendQuestion(text, responseMs) {
+  let afterRow = null;
+  try { afterRow = await db.outgoingBaseline(); }
+  catch { console.warn('Cannot track question delivery; using send time'); }
+  if (!await sendIMessage(text)) return null;
+  return questionWindow({ afterRow, text, responseMs, deliveryMs: deliverySeconds * 1000 });
+}
+
+// Read the database outside the command queue so controls remain responsive.
+async function refreshQuestionDelivery() {
+  const pending = pendingShutdown || pendingCompose || pendingReply;
+  if (!pending || pending.deadline !== null) return;
+  let receipt = null;
+  try { receipt = await db.questionDelivery(pending); }
+  catch { /* Retry until the delivery wait limit. */ }
+  await enqueue(() => {
+    if (![pendingShutdown, pendingCompose, pendingReply].includes(pending)) return;
+    updateQuestionWindow(pending, receipt);
+    if (pending.outcome) console.log('Question delivery:', pending.outcome);
+  });
 }
 
 function activateDriving() {
@@ -357,8 +381,9 @@ async function receiveMessage(message) {
       console.log('Conversation command: no matching contacts');
       await sendIMessage(noContacts(language, Boolean(composeCommand.query))); return;
     }
-    if (await sendIMessage(composeList(choices, language))) {
-      pendingCompose = { choices, at: Date.now() };
+    const window = await sendQuestion(composeList(choices, language), CHOICE_EXPIRY_MS);
+    if (window) {
+      pendingCompose = { ...window, choices };
       console.log('Conversation contact list submitted');
     }
     return;
@@ -366,7 +391,7 @@ async function receiveMessage(message) {
   if (pendingCompose) {
     const pending = pendingCompose;
     try {
-      const selected = Date.now() - pending.at <= CHOICE_EXPIRY_MS
+      const selected = !questionExpired(pending)
         ? parseComposedMessage(message.text, pending.choices) : null;
       if (!selected) { await sendIMessage(failureMessage(language)); return; }
       try {
@@ -382,7 +407,7 @@ async function receiveMessage(message) {
   if (pendingReply) {
     const pending = pendingReply;
     try {
-      const choice = Date.now() - pending.at <= CHOICE_EXPIRY_MS
+      const choice = !questionExpired(pending)
         ? selectChoice(message.text, pending.choices) : null;
       if (!choice || !socket) {
         await sendIMessage(failureMessage(language));
@@ -402,8 +427,9 @@ async function receiveMessage(message) {
     return;
   }
   if (reply.type === 'ask') {
-    if (await sendIMessage(question(reply.choices, language))) {
-      pendingReply = { choices: reply.choices, body: reply.body, at: Date.now() };
+    const window = await sendQuestion(question(reply.choices, language), CHOICE_EXPIRY_MS);
+    if (window) {
+      pendingReply = { ...window, choices: reply.choices, body: reply.body };
     }
     return;
   }
@@ -422,9 +448,10 @@ async function checkDrivingTimeout() {
   // Let existing recipient questions finish before asking another question.
   if (!pendingShutdown && (pendingReply || pendingCompose)) {
     const pending = pendingReply || pendingCompose;
-    if (now - pending.at > CHOICE_EXPIRY_MS) clearPendingReply();
+    if (questionExpired(pending, now)) clearPendingReply();
     else return;
   }
+  if (pendingShutdown && pendingShutdown.deadline === null) return;
   const action = expiryAction({ deadline: store.data.until, lastReplyAt,
     warningDeadline: pendingShutdown?.deadline || 0 }, now, activityMinutes * 60000);
   if (action.type === 'defer') store.extendUntil(action.until);
@@ -435,8 +462,9 @@ async function checkDrivingTimeout() {
   if (action.type === 'warn' && now >= warningRetryAt) {
     // Retry if BlueBubbles or the message limits prevent the warning from being sent.
     try {
-      if (await sendIMessage(shutdownWarning(extensionHours, language))) {
-        pendingShutdown = { deadline: Date.now() + responseSeconds * 1000 };
+      const window = await sendQuestion(shutdownWarning(extensionHours, language), responseSeconds * 1000);
+      if (window) {
+        pendingShutdown = window;
         console.log('Driving timeout warning sent');
       } else {
         warningFailures++;
@@ -472,7 +500,8 @@ let checkingTimeout = false;
 setInterval(() => {
   if (checkingTimeout) return;
   checkingTimeout = true;
-  void enqueue(checkDrivingTimeout).finally(() => { checkingTimeout = false; }).catch(() => {});
+  void refreshQuestionDelivery().then(() => enqueue(checkDrivingTimeout))
+    .finally(() => { checkingTimeout = false; }).catch(() => {});
 }, 1000).unref();
 process.on('SIGTERM', () => { listener?.close(); process.exit(0); });
 process.on('SIGINT', () => { listener?.close(); process.exit(0); });

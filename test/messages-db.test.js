@@ -53,3 +53,25 @@ test('reports database errors without exposing query details', async () => {
   const db = new MessagesDb({ address: 'test@example.com', run: async () => { throw new Error('private data'); } });
   await assert.rejects(db.initialize(), /Cannot read Messages database/);
 });
+
+test('tracks the outgoing question and its later delivery', { skip: !fs.existsSync(sqlite) }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'messages-delivery-'));
+  const dbPath = path.join(dir, 'chat.db');
+  const sql = statement => exec(sqlite, [dbPath, statement]);
+  try {
+    await sql(`CREATE TABLE message (guid TEXT, text TEXT, is_from_me INTEGER, service TEXT, date_delivered INTEGER);
+      CREATE TABLE chat (guid TEXT);
+      CREATE TABLE chat_message_join (chat_id INTEGER, message_id INTEGER);
+      INSERT INTO chat VALUES ('iMessage;-;+34100000123'), ('iMessage;+;group');
+      INSERT INTO message VALUES ('old', 'Who?', 1, 'iMessage', 0);
+      INSERT INTO chat_message_join VALUES (1, 1);`);
+    const db = new MessagesDb({ address: '+34100000123', dbPath });
+    const afterRow = await db.outgoingBaseline();
+    await sql(`INSERT INTO message VALUES ('group', 'Who?', 1, 'iMessage', 0), ('new', 'Who?', 1, 'iMessage', 0);
+      INSERT INTO chat_message_join VALUES (2, 2), (1, 3);`);
+    assert.deepEqual(await db.questionDelivery({ afterRow, text: 'Who?' }), { guid: 'new', deliveredAt: null });
+    await sql("UPDATE message SET date_delivered = 750000000000000000 WHERE guid = 'new';");
+    assert.deepEqual(await db.questionDelivery({ afterRow, guid: 'new', text: 'Who?' }),
+      { guid: 'new', deliveredAt: 1728307200000 });
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
