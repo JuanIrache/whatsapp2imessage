@@ -3,7 +3,7 @@ const languages = new Set(['eng', 'spa', 'fra', 'deu', 'ita', 'por', 'nld', 'cat
 const schemas = {
   'settings': { messageLanguage: ['en', 'es', 'fr', 'de', 'it', 'pt', 'nl', 'ca'],
     imageDescriptions: 'boolean', imageTranslation: 'boolean', imageOcr: 'boolean', voiceTranscription: 'boolean',
-    ignoreMuted: 'boolean', managedVision: 'boolean', composeEnabled: 'boolean', macContacts: 'boolean',
+    syncFullHistory: 'boolean', ignoreMuted: 'boolean', managedVision: 'boolean', composeEnabled: 'boolean', macContacts: 'boolean',
     drivingConfirmation: 'boolean', forwardOriginalUrls: 'boolean', videoDescriptions: 'boolean', videoTranscription: 'boolean' },
   'contact.resolve': { idType: ['phone', 'lid', 'other'], source: ['mac', 'saved', 'profile', 'verified', 'fallback', 'empty'],
     macEnabled: 'boolean', phoneMapped: 'boolean', macMatch: ['disabled', 'no-phone', 'not-found', 'matched', 'not-loaded', 'ambiguous', 'invalid-phone'],
@@ -17,6 +17,9 @@ const schemas = {
   'vision.translation': { requested: ['en', 'es', 'fr', 'de', 'it', 'pt', 'nl', 'ca'],
     outcome: ['disabled', 'translated', 'inconclusive', 'english-fallback', 'timeout', 'unavailable', 'exit-failed', 'invalid-output', 'failed'],
     original: 'text', translated: 'text' },
+  'mute.sync': { chat: 'text', source: ['history', 'upsert', 'update'], hasMute: 'boolean', until: 'text' },
+  'mute.check': { chat: 'text', source: ['message', 'reaction'], status: ['unknown', 'muted', 'unmuted', 'expired'],
+    outcome: ['skipped', 'allowed'], enabled: 'boolean' },
   'mute.decision': { chat: 'text', outcome: ['skipped'] },
   'ocr.result': { foundText: 'boolean', failed: 'boolean' }
 };

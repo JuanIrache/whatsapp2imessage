@@ -232,6 +232,10 @@ With `MEDIA_NOTIFICATIONS=true` (default), photos, stickers, voice memos, audio 
 
 The bridge ignores messages from muted WhatsApp chats and groups by default. Set `IGNORE_MUTED_CHATS=false` to forward them too. Mute changes and expiry times are taken from the linked WhatsApp session and saved in `DATA_DIR/chat-mutes.json`. Unknown chats are forwarded until WhatsApp syncs their settings. The bridge checks again before sending queued messages and attachments. With `DEBUG_MODE=true`, skipped messages log a `mute.decision` event with the chat ID. Muted chats remain available when you deliberately start a conversation.
 
+Set `DEBUG_MODE=true` to see `mute.sync` for received settings and `mute.check` for each incoming message or reaction. The logs show the chat ID, the source of the setting, and whether the bridge allowed or skipped the message. An unknown status means no setting was received for that ID. A history entry without a mute field is treated as unmuted. Logs contain private chat IDs.
+
+Set `WHATSAPP_SYNC_FULL_HISTORY=true` to ask Baileys to request full history and accept full history events. The default is `false`. This can increase sync time, storage and network use. WhatsApp decides what to send, especially for an existing linked session. The setting does not guarantee that mute settings for every group will arrive. Restart the bridge after changing it. History is used for metadata and is not forwarded.
+
 Contact notices include the shared contact names when available. Location notices use the name or address supplied by WhatsApp, or the caption for a live location. Coordinates alone produce a generic location notice. The bridge does not perform reverse geocoding or send coordinates to a map service.
 
 ### Optional attachment forwarding

@@ -14,7 +14,7 @@ const quiet = { level: 'silent', trace() {}, debug() {}, info() {}, warn() {}, e
   child() { return this; } };
 
 export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onHistory = () => {},
-  useMacContacts = false, countryCode = '', ignoreMuted = true, reactions = 'mine', debug = () => {} }) {
+  useMacContacts = false, countryCode = '', ignoreMuted = true, syncFullHistory = false, reactions = 'mine', debug = () => {} }) {
   const authDir = path.join(dir, 'whatsapp-auth');
   const pairing = pairingQr(dir);
   await fs.mkdir(authDir, { recursive: true, mode: 0o700 });
@@ -29,7 +29,7 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
   const seenReactions = new Set();
   const macContacts = useMacContacts ? new MacContacts(countryCode, undefined, debug) : null;
   const contactNames = new ContactNames(dir, macContacts, debug);
-  const mutes = new ChatMutes(dir);
+  const mutes = new ChatMutes(dir, debug);
   const contactsReady = macContacts?.refresh();
   if (macContacts) {
     setInterval(() => void macContacts.refresh(), 30 * 60 * 1000).unref();
@@ -37,7 +37,8 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
 
   function connect() {
     current = makeWASocket({ auth: state, logger: quiet, markOnlineOnConnect: false,
-      syncFullHistory: false, generateHighQualityLinkPreview: false });
+      syncFullHistory, ...(syncFullHistory ? { shouldSyncHistoryMessage: () => true } : {}),
+      generateHighQualityLinkPreview: false });
     const instance = current;
     const updateNames = contacts => contactNames.update(contacts);
     instance.ev.on('contacts.upsert', updateNames);
@@ -46,8 +47,8 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
       linkPhoneIdentity(contactNames, lid, pn);
       mutes.link(lid, pn);
     });
-    instance.ev.on('chats.upsert', chats => mutes.update(chats));
-    instance.ev.on('chats.update', chats => mutes.update(chats));
+    instance.ev.on('chats.upsert', chats => mutes.update(chats, false, 'upsert'));
+    instance.ev.on('chats.update', chats => mutes.update(chats, false, 'update'));
     instance.ev.on('messaging-history.set', ({ chats, contacts, messages }) => {
       for (const msg of messages || []) authors.remember(msg.key);
       updateNames(contacts || []);
@@ -86,6 +87,12 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
       linkPhoneIdentity(contactNames, id, alternate);
       return contactNames.resolve(id, fallback || (id || '').split('@')[0]);
     }
+    function skipMuted(chat, source) {
+      const status = mutes.status(chat);
+      const skipped = ignoreMuted && status === 'muted';
+      debug('mute.check', { chat, source, status, outcome: skipped ? 'skipped' : 'allowed', enabled: ignoreMuted });
+      return skipped;
+    }
     instance.ev.on('messages.reaction', async events => {
       if (reactionSetting === 'none') return;
       for (const { key, reaction } of events) {
@@ -101,7 +108,7 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
         }
         const target = authors.resolve(key, chat, ownIds());
         if (reactionSetting === 'mine' && !target?.own) continue;
-        if (ignoreMuted && mutes.isMuted(chat)) continue;
+        if (skipMuted(chat, 'reaction')) continue;
         try {
           await contactsReady;
           let group = '';
@@ -133,7 +140,7 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
           try { group = (await instance.groupMetadata(chat)).subject || chat; }
           catch { group = chat; }
         }
-        if (!msg.key.fromMe && ignoreMuted && mutes.isMuted(chat)) {
+        if (!msg.key.fromMe && skipMuted(chat, 'message')) {
           debug('mute.decision', { chat, outcome: 'skipped' });
           onActivity({ chat, sender: contactNames.resolve(chat), group });
           continue;

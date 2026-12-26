@@ -53,3 +53,17 @@ test('treats a mute update without an expiry as indefinite and null as unmute', 
     assert.equal(mutes.isMuted('group@g.us'), false);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('logs the origin and interpretation of synced mute settings', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bridge-mutes-'));
+  const events = [];
+  try {
+    const mutes = new ChatMutes(dir, (event, fields) => events.push({ event, ...fields }));
+    assert.equal(mutes.status('unknown@g.us'), 'unknown');
+    mutes.update([{ id: 'group@g.us', muteEndTime: -1 }], true);
+    assert.deepEqual(events[0], { event: 'mute.sync', chat: 'group@g.us', source: 'history', hasMute: true, until: '-1' });
+    assert.equal(mutes.status('group@g.us'), 'muted');
+    mutes.update([{ id: 'group@g.us', muteEndTime: null }], false, 'update');
+    assert.equal(mutes.status('group@g.us'), 'unmuted');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

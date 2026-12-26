@@ -14,7 +14,8 @@ export function muteUntil(value) {
 }
 
 export class ChatMutes {
-  constructor(dir) {
+  constructor(dir, debug = () => {}) {
+    this.debug = debug;
     this.file = path.join(dir, 'chat-mutes.json');
     this.entries = new Map();
     this.aliases = new Map();
@@ -51,7 +52,7 @@ export class ChatMutes {
     }
     return true;
   }
-  update(chats, snapshot = false) {
+  update(chats, snapshot = false, source = snapshot ? 'history' : 'update') {
     let changed = false;
     for (const chat of chats || []) {
       if (!chat?.id) continue;
@@ -61,8 +62,10 @@ export class ChatMutes {
       if (!hasMute && !snapshot) continue;
       // Baileys emits null for an unmute and 0 when a mute action has no expiry.
       // A history snapshot may also contain 0 for an unmuted chat.
-      const until = hasMute && !snapshot && chat.muteEndTime === 0 ? -1 :
+      const until = hasMute && source === 'update' && chat.muteEndTime === 0 ? -1 :
         hasMute ? muteUntil(chat.muteEndTime) : 0;
+      this.debug('mute.sync', { chat: chat.id, source, hasMute,
+        until: until === null ? 'invalid' : String(until) });
       if (until === null) continue;
       if (this.entries.get(key)?.until === until) continue;
       this.entries.set(key, { until, updated: Date.now() });
@@ -70,8 +73,13 @@ export class ChatMutes {
     }
     if (changed) this.save();
   }
-  isMuted(id, now = Date.now()) {
+  status(id, now = Date.now()) {
     const until = this.entries.get(this.key(id))?.until;
-    return until === -1 || (typeof until === 'number' && until > now);
+    if (typeof until !== 'number') return 'unknown';
+    if (until === -1 || until > now) return 'muted';
+    return until === 0 ? 'unmuted' : 'expired';
+  }
+  isMuted(id, now = Date.now()) {
+    return this.status(id, now) === 'muted';
   }
 }

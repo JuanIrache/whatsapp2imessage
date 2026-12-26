@@ -55,7 +55,7 @@ const visionServer = visionServerSettings({ ...env,
   IMAGE_DESCRIPTIONS: vision.enabled || video.framesEnabled ? 'true' : 'false' });
 debug('settings', { messageLanguage: language, imageDescriptions: vision.enabled,
   imageTranslation: Boolean(vision.translation?.enabled), imageOcr: ocr.enabled, voiceTranscription: transcription.enabled, managedVision: Boolean(visionServer),
-  composeEnabled, ignoreMuted: env.IGNORE_MUTED_CHATS !== 'false', macContacts: env.MAC_CONTACTS_ENABLED === 'true',
+  syncFullHistory: env.WHATSAPP_SYNC_FULL_HISTORY === 'true', composeEnabled, ignoreMuted: env.IGNORE_MUTED_CHATS !== 'false', macContacts: env.MAC_CONTACTS_ENABLED === 'true',
   drivingConfirmation: drivingConfirmationEnabled, forwardOriginalUrls,
   videoDescriptions: Boolean(video.framesEnabled), videoTranscription: Boolean(video.audioEnabled) });
 let processingMedia = false;
@@ -494,6 +494,7 @@ socket = await startWhatsApp({
   dir, onMessage: receiveWhatsApp, debug,
   useMacContacts: env.MAC_CONTACTS_ENABLED === 'true', countryCode: env.MAC_CONTACTS_COUNTRY_CODE || '',
   ignoreMuted: env.IGNORE_MUTED_CHATS !== 'false',
+  syncFullHistory: env.WHATSAPP_SYNC_FULL_HISTORY === 'true',
   reactions: env.FORWARD_REACTIONS || 'mine',
   onActivity: ({ chat, sender, group }) => { if (composeEnabled) store.trackContact(chat, sender, group); },
   onHistory: (chats, contacts) => { if (composeEnabled) store.mergeContacts(historyContacts(chats, contacts)); }
