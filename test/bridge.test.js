@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { cleanName, formatMessage, formatMedia, extractText, extractContent } from '../src/core.js';
 import { languageCode } from '../src/language.js';
-import { DrivingSignals, parseControl, validatePrefix } from '../src/driving.js';
+import { DrivingSignals, startupDrivingSettings, parseControl, validatePrefix } from '../src/driving.js';
 import { BlueBubbles, normalizeHandle } from '../src/imessage.js';
 import { Store } from '../src/store.js';
 import { makePlist } from '../scripts/launch-agent.js';
@@ -144,4 +144,15 @@ test('uploads attachment to the configured direct chat using a safe filename', a
     assert.equal(form.get('attachment').name, 'attachment.png');
     assert.equal(await form.get('attachment').text(), 'abc');
   } finally { globalThis.fetch = original; }
+});
+
+test('startup driving settings initialize independent signals', () => {
+  assert.deepEqual(startupDrivingSettings({}), { driving: false, home: true, bluetooth: false });
+  const start = startupDrivingSettings({ START_DRIVING_ON: 'false', START_AT_HOME: 'false',
+    START_BLUETOOTH_CONNECTED: 'true' });
+  assert.deepEqual(start, { driving: false, home: false, bluetooth: true });
+  const signals = new DrivingSignals({ bluetooth: start.bluetooth, away: !start.home });
+  assert.equal(signals.update('BTON'), true);
+  assert.throws(() => startupDrivingSettings({ START_AT_HOME: 'unknown' }), /START_AT_HOME/);
+  assert.equal(startupDrivingSettings({ START_DRIVING_ON: 'true' }).driving, true);
 });

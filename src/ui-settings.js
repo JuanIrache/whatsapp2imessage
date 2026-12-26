@@ -34,6 +34,9 @@ export const settings = [
     txt('MAC_CONTACTS_COUNTRY_CODE', '', 'Country code for local contact numbers, such as 34.')
   ] },
   { title: 'Driving mode', fields: [
+    bool('START_DRIVING_ON', false, 'Start with driving mode on. Starts a new timeout.'),
+    bool('START_AT_HOME', true, 'Start with the home signal set to home. Turn off to start away.'),
+    bool('START_BLUETOOTH_CONNECTED', false, 'Start with the Bluetooth signal connected.'),
     txt('CONTROL_PREFIX', '!t', 'Required prefix for driving controls.'),
     bool('CONTROL_ACK', false, 'Send a confirmation for control commands.'),
     num('DRIVING_HOURS', 5, 'Hours before the driving timeout.'),

@@ -35,11 +35,23 @@ export function parseControl(text, prefix) {
   return controls.has(command) ? { command } : { invalid: true };
 }
 
-// Reset on process restart so stale signals cannot activate forwarding.
+export function startupDrivingSettings(env) {
+  function boolean(key, fallback) {
+    const value = env[key] || String(fallback);
+    if (!['true', 'false'].includes(value)) throw new Error(key + ' must be true or false');
+    return value === 'true';
+  }
+  return {
+    driving: boolean('START_DRIVING_ON', false),
+    home: boolean('START_AT_HOME', true),
+    bluetooth: boolean('START_BLUETOOTH_CONNECTED', false)
+  };
+}
+
 export class DrivingSignals {
-  constructor() {
-    this.bluetooth = false;
-    this.away = false;
+  constructor({ bluetooth = false, away = false } = {}) {
+    this.bluetooth = bluetooth;
+    this.away = away;
   }
   update(event) {
     switch (event) {

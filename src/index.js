@@ -5,7 +5,7 @@ import dotenv from 'dotenv';
 import { Store } from './store.js';
 import { createDebug } from './debug.js';
 import { bridgeVersion, formatVersion } from './version.js';
-import { DrivingSignals, drivingEnded, drivingEvents, parseControl, validatePrefix } from './driving.js';
+import { DrivingSignals, startupDrivingSettings, drivingEnded, drivingEvents, parseControl, validatePrefix } from './driving.js';
 import { expiryAction, shutdownAnswer, shutdownWarning } from './driving-timeout.js';
 import { BlueBubbles, normalizeHandle } from './imessage.js';
 import { MessagesDb } from './messages-db.js';
@@ -103,9 +103,10 @@ const blueBubbles = new BlueBubbles({
   url: env.BLUEBUBBLES_URL || 'http://127.0.0.1:1234', password: env.BLUEBUBBLES_PASSWORD,
   address, chatGuid: env.IMESSAGE_CHAT_GUID
 });
+const startup = startupDrivingSettings(env);
 const store = new Store(dir);
 if (ui) Object.defineProperty(ui.state, 'driving', { enumerable: true, get: () => store.active() });
-const signals = new DrivingSignals();
+const signals = new DrivingSignals({ bluetooth: startup.bluetooth, away: !startup.home });
 const prefix = validatePrefix(env.CONTROL_PREFIX || '!t');
 let recentSends = [];
 let socket;
@@ -530,7 +531,7 @@ socket = await startWhatsApp({
   onActivity: ({ chat, sender, group }) => { if (composeEnabled) store.trackContact(chat, sender, group); },
   onHistory: (chats, contacts) => { if (composeEnabled) store.mergeContacts(historyContacts(chats, contacts)); }
 });
-console.log('Bridge started. Driving mode OFF.');
+console.log('Bridge started.');
 console.log('Driving confirmation:', drivingConfirmationEnabled ? 'enabled' : 'disabled',
   'Conversation commands:', composeEnabled ? 'enabled' : 'disabled');
 const db = new MessagesDb({ address, dbPath: env.IMESSAGE_DB_PATH || undefined });
@@ -543,6 +544,12 @@ setInterval(() => {
     .finally(() => { checkingTimeout = false; }).catch(() => {});
 }, 1000).unref();
 stopBridge = () => listener?.close();
+if (startup.driving) {
+  activateDriving();
+  confirmDrivingStart(false);
+}
+console.log('Startup status:', 'Driving:', store.active() ? 'ON' : 'OFF',
+  'Home:', !signals.away, 'Bluetooth:', signals.bluetooth);
 
 if (ui) ui.state.bridge = 'running';
 }
