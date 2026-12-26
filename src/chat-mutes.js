@@ -59,7 +59,10 @@ export class ChatMutes {
       const key = this.key(chat.id);
       const hasMute = Object.hasOwn(chat, 'muteEndTime') && chat.muteEndTime !== undefined;
       if (!hasMute && !snapshot) continue;
-      const until = hasMute ? muteUntil(chat.muteEndTime) : 0;
+      // Baileys emits null for an unmute and 0 when a mute action has no expiry.
+      // A history snapshot may also contain 0 for an unmuted chat.
+      const until = hasMute && !snapshot && chat.muteEndTime === 0 ? -1 :
+        hasMute ? muteUntil(chat.muteEndTime) : 0;
       if (until === null) continue;
       if (this.entries.get(key)?.until === until) continue;
       this.entries.set(key, { until, updated: Date.now() });

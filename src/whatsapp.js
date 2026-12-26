@@ -134,6 +134,7 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
           catch { group = chat; }
         }
         if (!msg.key.fromMe && ignoreMuted && mutes.isMuted(chat)) {
+          debug('mute.decision', { chat, outcome: 'skipped' });
           onActivity({ chat, sender: contactNames.resolve(chat), group });
           continue;
         }
@@ -176,6 +177,7 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
   connect();
   return {
     contactName(id, fallback = '') { return contactNames.resolve(id, fallback); },
+    isChatMuted(chat) { return ignoreMuted && mutes.isMuted(chat); },
     async sendMessage(chat, content) {
       if (!connected) throw new Error('WhatsApp is disconnected');
       const sent = await current.sendMessage(chat, content);

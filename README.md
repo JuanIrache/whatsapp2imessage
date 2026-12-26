@@ -230,7 +230,7 @@ Emojis are removed from sender and group names unless they make up more than hal
 
 With `MEDIA_NOTIFICATIONS=true` (default), photos, stickers, voice memos, audio files, videos, documents, contacts and locations generate text notices such as `John sent a sticker`. Captions are included when present. Set it to `false` to skip notices while still forwarding captions.
 
-The bridge ignores messages from muted WhatsApp chats and groups by default. Set `IGNORE_MUTED_CHATS=false` to forward them too. Mute changes and expiry times are taken from the linked WhatsApp session and saved in `DATA_DIR/chat-mutes.json`. Unknown chats are forwarded until WhatsApp syncs their settings. Muted chats remain available when you deliberately start a conversation.
+The bridge ignores messages from muted WhatsApp chats and groups by default. Set `IGNORE_MUTED_CHATS=false` to forward them too. Mute changes and expiry times are taken from the linked WhatsApp session and saved in `DATA_DIR/chat-mutes.json`. Unknown chats are forwarded until WhatsApp syncs their settings. The bridge checks again before sending queued messages and attachments. With `DEBUG_MODE=true`, skipped messages log a `mute.decision` event with the chat ID. Muted chats remain available when you deliberately start a conversation.
 
 Contact notices include the shared contact names when available. Location notices use the name or address supplied by WhatsApp, or the caption for a live location. Coordinates alone produce a generic location notice. The bridge does not perform reverse geocoding or send coordinates to a map service.
 

@@ -55,7 +55,7 @@ const visionServer = visionServerSettings({ ...env,
   IMAGE_DESCRIPTIONS: vision.enabled || video.framesEnabled ? 'true' : 'false' });
 debug('settings', { messageLanguage: language, imageDescriptions: vision.enabled,
   imageTranslation: Boolean(vision.translation?.enabled), imageOcr: ocr.enabled, voiceTranscription: transcription.enabled, managedVision: Boolean(visionServer),
-  composeEnabled, macContacts: env.MAC_CONTACTS_ENABLED === 'true',
+  composeEnabled, ignoreMuted: env.IGNORE_MUTED_CHATS !== 'false', macContacts: env.MAC_CONTACTS_ENABLED === 'true',
   drivingConfirmation: drivingConfirmationEnabled, forwardOriginalUrls,
   videoDescriptions: Boolean(video.framesEnabled), videoTranscription: Boolean(video.audioEnabled) });
 let processingMedia = false;
@@ -220,9 +220,14 @@ async function drainMessages() {
 
 async function forwardWhatsApp({ chat, sender, group, text: originalText, detail, media, download, reply, reaction }, session) {
   const currentSession = () => store.active() && sessionId === session;
-  if (!currentSession()) return;
+  const muted = () => {
+    if (!socket?.isChatMuted(chat)) return false;
+    debug('mute.decision', { chat, outcome: 'skipped' });
+    return true;
+  };
+  if (!currentSession() || muted()) return;
   await whenRecipientReady(() => {});
-  if (!currentSession()) return;
+  if (!currentSession() || muted()) return;
   const { text, urls } = describeLinks(originalText, language);
   let file = null;
   let attemptedDownload = false;
@@ -263,7 +268,7 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
   }
   let sentText = false;
   const proceed = await whenRecipientReady(async () => {
-    if (!currentSession()) return false;
+    if (!currentSession() || muted()) return false;
     const output = reaction ? formatReaction(sender, group, reaction, language) : description ? formatMedia(sender, group, media, description, language, reply) +
       ((describePhoto || describeMovie) && text ? '\n' + text : '') :
       describeVoice || describePhoto || describeMovie ? formatMedia(sender, group, media, text, language, reply) :
@@ -273,7 +278,7 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
       if (!await sendIMessage(censor(output))) return false;
       sentText = true;
       store.remember(chat, cleanName(sender), cleanName(group));
-      if (forwardOriginalUrls && urls.length) {
+      if (forwardOriginalUrls && urls.length && !muted()) {
         try { await sendIMessage(censor(urls.join('\n'))); }
         catch { console.warn('Original links could not be forwarded'); }
       }
@@ -289,7 +294,7 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
     if (!file) file = await download(maxMediaMb * 1024 * 1024);
     // Network transfers run outside the command queue so OFF remains responsive.
     const submission = await whenRecipientReady(() => {
-      if (!currentSession() || !reserveMessage()) return null;
+      if (!currentSession() || muted() || !reserveMessage()) return null;
       return { promise: blueBubbles.sendAttachment(file) };
     });
     if (!submission) return;

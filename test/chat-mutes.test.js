@@ -40,3 +40,16 @@ test('a full chat snapshot clears an old mute when the field is absent', () => {
     assert.equal(mutes.isMuted('group@g.us'), false);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('treats a mute update without an expiry as indefinite and null as unmute', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bridge-mutes-'));
+  try {
+    const mutes = new ChatMutes(dir);
+    mutes.update([{ id: 'group@g.us', muteEndTime: 0 }]);
+    assert.equal(mutes.isMuted('group@g.us'), true);
+    mutes.update([{ id: 'group@g.us', muteEndTime: null }]);
+    assert.equal(mutes.isMuted('group@g.us'), false);
+    mutes.update([{ id: 'group@g.us', muteEndTime: 0 }], true);
+    assert.equal(mutes.isMuted('group@g.us'), false);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
