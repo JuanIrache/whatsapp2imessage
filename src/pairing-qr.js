@@ -7,7 +7,7 @@ import QRCode from 'qrcode';
 
 const exec = promisify(execFile);
 
-export function pairingQr(dir, { platform = process.platform, open = exec } = {}) {
+export function pairingQr(dir, { platform = process.platform, open = exec, openPreview = true } = {}) {
   const canonical = path.join(dir, 'pairing.png');
   let preview = null;
   let initialized = false;
@@ -27,7 +27,7 @@ export function pairingQr(dir, { platform = process.platform, open = exec } = {}
           await fs.copyFile(file, canonical);
           await fs.chmod(canonical, 0o600);
           console.log('WhatsApp pairing QR updated:', canonical);
-          if (platform === 'darwin') {
+          if (openPreview && platform === 'darwin') {
             try { await open('/usr/bin/open', ['-a', 'Preview', file]); }
             catch { console.warn('Could not open Preview. Open the pairing PNG manually.'); }
           }

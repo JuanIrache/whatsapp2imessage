@@ -168,6 +168,14 @@ Send `!t ON` from your iPhone to the bridge's **separate Apple Account email**. 
 
 Messages appear as `Ana says: Hola` or `Ana (Family) says: Hola` by default. Group replies return to the group. Historical messages are skipped. Reactions are described in the configured language, for example `Ana reacted 👍 to your message.` See [Reactions](#reactions) for settings.
 
+### Local web interface
+
+The bridge opens a local control panel at startup. It shows WhatsApp connection status, the current pairing QR when needed, driving mode, uptime and message counts for this run. Scan the QR using **WhatsApp → Linked Devices → Link a Device**. The browser refreshes the QR automatically.
+
+The settings panel includes the options in `.env`, grouped by purpose, with help for each field. Save changes and restart the bridge to apply them. The BlueBubbles password is never displayed. Leave its field blank to keep the saved password. Existing environment variables supplied by your shell or launch agent can override `.env`.
+
+The interface listens only on `127.0.0.1` and uses a private, per-run link. Set `WEB_UI_OPEN=false` to prevent opening the browser automatically. Set `WEB_UI_ENABLED=false` to disable the interface and return to the Preview QR workflow. Change `WEB_UI_PORT` if port 8765 is already in use. When automatic opening is disabled, the terminal prints the private link. Keep it private. When running as a launch agent, see its stdout log for the link.
+
 ### Reactions
 
 `FORWARD_REACTIONS` accepts `none`, `mine` (the default), or `all`. These settings forward incoming emoji reactions to no messages, only your own WhatsApp messages, or all messages respectively. For other people's messages the bridge names the original author when it can identify them. If the author is unavailable, `all` uses a generic message label. Removing a reaction and reactions you make yourself are ignored. Muted chats and driving mode still apply.

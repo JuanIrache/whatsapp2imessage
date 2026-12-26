@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WhatsApp Bridge</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><div class="wrap"><span class="eyebrow">LOCAL CONTROL PANEL</span><h1>WhatsApp Bridge</h1><p>Pair WhatsApp, monitor your session and manage settings.</p></div></header>
+  <main class="wrap">
+    <section class="panel"><div class="heading"><h2>Session</h2><span id="connection" class="badge">Connecting</span></div>
+      <div id="status" class="stats"></div>
+      <div id="pairing" hidden><h3>Link WhatsApp</h3><p>On your phone, open WhatsApp, select Linked Devices and scan this code.</p><img id="qr" alt="WhatsApp pairing QR code"></div>
+      <p id="error" role="alert"></p>
+    </section>
+    <section class="panel"><div class="heading"><h2>Settings</h2><span class="badge">.env</span></div>
+      <p>Changes are saved on this Mac. Restart the bridge to apply them.</p>
+      <form id="settings"><div id="groups"></div><div class="actions"><button type="submit">Save settings</button><span id="result" role="status"></span></div></form>
+    </section>
+  </main>
+</body>
+</html>

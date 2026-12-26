@@ -23,6 +23,7 @@ import { composeList, drivingConfirmation, historyContacts, noContacts, notice, 
 import { CHOICE_EXPIRY_MS, planReply, question, failureMessage, selectChoice } from './replies.js';
 import { questionWindow, updateQuestionWindow, questionExpired } from './question-window.js';
 import { startWhatsApp } from './whatsapp.js';
+import { startWebUi } from './web-ui.js';
 
 if (fs.existsSync('.env')) {
   const { error } = dotenv.config({ path: '.env', quiet: true });
@@ -37,6 +38,13 @@ function positive(key, fallback) {
   return value;
 }
 
+let ui = null;
+if (env.WEB_UI_ENABLED !== 'false') {
+  try { ui = await startWebUi({ env, version: formatVersion(bridgeVersion()) }); }
+  catch (error) { console.error('Could not start local web interface:', error.message); }
+}
+
+async function startBridge() {
 const censor = profanityFilter(env.NSFW_REPLACEMENT || '');
 const language = languageCode(env.MESSAGE_LANGUAGE || 'en');
 const mediaNotifications = env.MEDIA_NOTIFICATIONS !== 'false';
@@ -79,6 +87,7 @@ const blueBubbles = new BlueBubbles({
   address, chatGuid: env.IMESSAGE_CHAT_GUID
 });
 const store = new Store(dir);
+if (ui) Object.defineProperty(ui.state, 'driving', { enumerable: true, get: () => store.active() });
 const signals = new DrivingSignals();
 const prefix = validatePrefix(env.CONTROL_PREFIX || '!t');
 let recentSends = [];
@@ -201,6 +210,7 @@ async function whenRecipientReady(fn) {
 }
 
 function receiveWhatsApp(message) {
+  if (ui) ui.state.received++;
   if (composeEnabled) store.trackContact(message.chat, message.sender, message.group);
   if (!store.active()) return;
   incomingMessages.push({ message, session: sessionId });
@@ -277,6 +287,7 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
     if (output) {
       if (!await sendIMessage(censor(output))) return false;
       sentText = true;
+      if (ui) ui.state.forwarded++;
       store.remember(chat, cleanName(sender), cleanName(group));
       if (forwardOriginalUrls && urls.length && !muted()) {
         try { await sendIMessage(censor(urls.join('\n'))); }
@@ -300,6 +311,7 @@ async function forwardWhatsApp({ chat, sender, group, text: originalText, detail
     if (!submission) return;
     await submission.promise;
     console.log('iMessage attachment submitted');
+    if (ui && !sentText) ui.state.forwarded++;
     if (!sentText) await enqueue(async () => {
       if (currentSession()) store.remember(chat, cleanName(sender), cleanName(group));
     });
@@ -491,7 +503,9 @@ const stopVisionServer = await startVisionServer(visionServer);
 process.once('exit', stopVisionServer);
 
 socket = await startWhatsApp({
-  dir, onMessage: receiveWhatsApp, debug,
+  dir, onMessage: receiveWhatsApp, debug, openPreview: !ui,
+  onStatus: status => { if (ui) ui.state.whatsapp = status; },
+  onQr: qr => { if (ui) void ui.qr(qr).catch(error => console.warn('Could not render pairing QR:', error.message)); },
   useMacContacts: env.MAC_CONTACTS_ENABLED === 'true', countryCode: env.MAC_CONTACTS_COUNTRY_CODE || '',
   ignoreMuted: env.IGNORE_MUTED_CHATS !== 'false',
   syncFullHistory: env.WHATSAPP_SYNC_FULL_HISTORY === 'true',
@@ -513,3 +527,14 @@ setInterval(() => {
 }, 1000).unref();
 process.on('SIGTERM', () => { listener?.close(); process.exit(0); });
 process.on('SIGINT', () => { listener?.close(); process.exit(0); });
+
+if (ui) ui.state.bridge = 'running';
+}
+
+try { await startBridge(); }
+catch (error) {
+  console.error('Bridge startup failed:', error.message);
+  if (!ui) throw error;
+  ui.state.bridge = 'error';
+  ui.state.error = error.message + ' Save the required settings and restart the bridge.';
+}

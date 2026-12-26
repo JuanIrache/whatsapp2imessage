@@ -1,0 +1,17 @@
+:root{color-scheme:light dark;--bg:#101820;--panel:#1a2631;--text:#eaf1f5;--muted:#a9bac8;--accent:#59d5ac;--border:#344553}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+.wrap{max-width:980px;margin:auto;padding:0 24px}header{background:#15232c;border-bottom:1px solid var(--border);padding:30px 0}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,5vw,42px);letter-spacing:-.04em}h2{font-size:23px}h3{font-size:18px}
+p,.help{color:var(--muted)}.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--accent);font-weight:700}
+main.wrap{padding-top:24px;padding-bottom:50px}.panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:20px}
+.heading,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}.badge{background:#263b41;color:var(--accent);padding:4px 12px;border-radius:20px;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}.stat{background:var(--bg);border-radius:10px;padding:12px}.stat strong,.stat span{display:block}.stat span{color:var(--muted);font-size:12px}
+#pairing{margin-top:20px}#qr{width:min(300px,100%);background:white;border-radius:8px;margin-top:12px}
+details{border-top:1px solid var(--border);padding:14px 0}details:first-child{margin-top:18px}summary{cursor:pointer;font-weight:650;font-size:17px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px;margin-top:14px}
+label{display:block;font-weight:600;font-size:13px;overflow-wrap:anywhere}.help{font-size:12px;margin:4px 0 7px;font-weight:400}
+input,select{width:100%;border:1px solid var(--border);background:var(--bg);color:var(--text);padding:9px;border-radius:7px;font:inherit}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--accent);vertical-align:middle}
+.check{display:flex;align-items:center;gap:8px}.check label{cursor:pointer}.actions{justify-content:flex-start;border-top:1px solid var(--border);padding-top:16px}
+button{border:0;border-radius:8px;background:var(--accent);color:#10251c;padding:11px 18px;font:600 15px system-ui;cursor:pointer}
+#result,#error{color:var(--accent)}#error:not(:empty){color:#ffb4a9;margin-top:12px}.tip{cursor:help;color:var(--accent);font-size:12px}

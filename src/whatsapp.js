@@ -14,9 +14,10 @@ const quiet = { level: 'silent', trace() {}, debug() {}, info() {}, warn() {}, e
   child() { return this; } };
 
 export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onHistory = () => {},
-  useMacContacts = false, countryCode = '', ignoreMuted = true, syncFullHistory = false, reactions = 'mine', debug = () => {} }) {
+  useMacContacts = false, countryCode = '', ignoreMuted = true, syncFullHistory = false, reactions = 'mine',
+  onStatus = () => {}, onQr = () => {}, openPreview = true, debug = () => {} }) {
   const authDir = path.join(dir, 'whatsapp-auth');
-  const pairing = pairingQr(dir);
+  const pairing = pairingQr(dir, { openPreview });
   await fs.mkdir(authDir, { recursive: true, mode: 0o700 });
   await pairing.clear();
   const { state, saveCreds } = await useMultiFileAuthState(authDir);
@@ -58,17 +59,26 @@ export async function startWhatsApp({ dir, onMessage, onActivity = () => {}, onH
     instance.ev.on('creds.update', () => saveCreds().catch(err => console.error('Credential save failed:', err.message)));
     instance.ev.on('connection.update', async update => {
       if (instance !== current) return;
-      if (update.qr) await pairing.update(update.qr);
+      if (update.qr) {
+        onStatus('pairing');
+        void onQr(update.qr);
+        await pairing.update(update.qr);
+      }
       if (update.connection === 'open') {
         connected = true;
+        onStatus('connected');
+        void onQr(null);
         await pairing.clear();
         console.log('WhatsApp connected');
       }
       if (update.connection === 'close') {
         connected = false;
+        onStatus('disconnected');
+        void onQr(null);
         await pairing.clear();
         const status = update.lastDisconnect?.error?.output?.statusCode;
         if (status === DisconnectReason.loggedOut) {
+          onStatus('logged out');
           console.error('WhatsApp logged out. Stop the service and remove the saved auth directory to pair again.');
           return;
         }
