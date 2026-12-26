@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { requestBridgeRestart, isLaunchAgent } from './restart.js';
 import dotenv from 'dotenv';
 import { Store } from './store.js';
 import { createDebug } from './debug.js';
@@ -25,6 +26,10 @@ import { questionWindow, updateQuestionWindow, questionExpired } from './questio
 import { startWhatsApp } from './whatsapp.js';
 import { startWebUi } from './web-ui.js';
 
+const originalEnv = { ...process.env };
+let restarting = false;
+let stopBridge = () => {};
+
 if (fs.existsSync('.env')) {
   const { error } = dotenv.config({ path: '.env', quiet: true });
   if (error) throw error;
@@ -40,7 +45,19 @@ function positive(key, fallback) {
 
 let ui = null;
 if (env.WEB_UI_ENABLED !== 'false') {
-  try { ui = await startWebUi({ env, version: formatVersion(bridgeVersion()) }); }
+  try { ui = await startWebUi({ env, version: formatVersion(bridgeVersion()), onRestart: async () => {
+    try {
+      if (restarting) return;
+      const managed = originalEnv.BRIDGE_SUPERVISED === '1' || isLaunchAgent();
+      if (!managed) await requestBridgeRestart(originalEnv);
+      restarting = true;
+      console.log('Restarting bridge');
+      process.kill(process.pid, 'SIGTERM');
+    } catch (error) {
+      console.error('Could not restart bridge:', error.message);
+      ui.state.error = 'Could not restart bridge. Restart it manually.';
+    }
+  } }); }
   catch (error) { console.error('Could not start local web interface:', error.message); }
 }
 
@@ -525,11 +542,17 @@ setInterval(() => {
   void refreshQuestionDelivery().then(() => enqueue(checkDrivingTimeout))
     .finally(() => { checkingTimeout = false; }).catch(() => {});
 }, 1000).unref();
-process.on('SIGTERM', () => { listener?.close(); process.exit(0); });
-process.on('SIGINT', () => { listener?.close(); process.exit(0); });
+stopBridge = () => listener?.close();
 
 if (ui) ui.state.bridge = 'running';
 }
+
+function shutdown() {
+  stopBridge();
+  process.exit(restarting ? 75 : 0);
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
 
 try { await startBridge(); }
 catch (error) {

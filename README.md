@@ -172,7 +172,7 @@ Messages appear as `Ana says: Hola` or `Ana (Family) says: Hola` by default. Gro
 
 The bridge opens a local control panel at startup. It shows WhatsApp connection status, the current pairing QR when needed, driving mode, uptime and message counts for this run. Scan the QR using **WhatsApp → Linked Devices → Link a Device**. The browser refreshes the QR automatically.
 
-The settings panel includes the options in `.env`, grouped by purpose, with help for each field. Save changes and restart the bridge to apply them. The BlueBubbles password is never displayed. Leave its field blank to keep the saved password. Existing environment variables supplied by your shell or launch agent can override `.env`.
+The settings panel includes the options in `.env`, grouped by purpose, with help for each field. Choose **Save and restart** to apply changes. The bridge briefly disconnects and opens the new interface after restarting. Driving mode returns to OFF on every restart. The BlueBubbles password is never displayed. Leave its field blank to keep the saved password. Existing environment variables supplied by your shell or launch agent can override `.env`.
 
 The interface listens only on `127.0.0.1` and uses a private, per-run link. Set `WEB_UI_OPEN=false` to prevent opening the browser automatically. Set `WEB_UI_ENABLED=false` to disable the interface and return to the Preview QR workflow. Change `WEB_UI_PORT` if port 8765 is already in use. When automatic opening is disabled, the terminal prints the private link. Keep it private. When running as a launch agent, see its stdout log for the link.
 

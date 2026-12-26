@@ -77,6 +77,7 @@ async function status() {
 }
 byId('settings').addEventListener('submit', async event => {
   event.preventDefault();
+  const button = event.currentTarget.querySelector('button[type=submit]');
   const changes = {};
   for (const [key, { input, type }] of inputs) {
     const value = type === 'boolean' ? String(input.checked) : input.value;
@@ -84,14 +85,19 @@ byId('settings').addEventListener('submit', async event => {
     if (value !== original.get(key)) changes[key] = value;
   }
   try {
-    await api('/api/settings', { method: 'POST', body: JSON.stringify(changes) });
-    byId('result').textContent = 'Saved. Restart the bridge to apply changes.';
+    button.disabled = true;
+    byId('result').textContent = 'Saving and restarting…';
+    await api('/api/save-restart', { method: 'POST', body: JSON.stringify(changes) });
+    byId('result').textContent = 'Restart requested. The new interface will open when the bridge starts.';
     for (const [key, value] of Object.entries(changes)) {
       const entry = inputs.get(key);
       if (entry.type === 'secret') { entry.input.value = ''; entry.input.placeholder = 'Saved • leave blank to keep'; }
       else original.set(key, value);
     }
-  } catch (error) { byId('result').textContent = error.message; }
+  } catch (error) {
+    byId('result').textContent = error.message;
+    button.disabled = false;
+  }
 });
 api('/api/settings').then(data => renderSettings(data.groups)).catch(error => { byId('error').textContent = error.message; });
 void status();

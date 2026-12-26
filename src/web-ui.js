@@ -14,10 +14,11 @@ const assets = new Map([
   ['/style.css', ['style.css', 'text/css; charset=utf-8']]
 ]);
 
-export async function startWebUi({ env = process.env, envFile = path.resolve('.env'), version = '' } = {}) {
+export async function startWebUi({ env = process.env, envFile = path.resolve('.env'), version = '', onRestart = () => {} } = {}) {
   const state = { started: Date.now(), whatsapp: 'starting', bridge: 'starting', error: '', qr: null,
     received: 0, forwarded: 0 };
   let qrGeneration = 0;
+  let restarting = false;
   const token = randomBytes(32).toString('hex');
   const port = Number(env.WEB_UI_PORT || 8765);
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid WEB_UI_PORT');
@@ -57,7 +58,8 @@ export async function startWebUi({ env = process.env, envFile = path.resolve('.e
         }) }));
         return json(res, 200, { groups });
       }
-      if (req.method === 'POST' && req.url === '/api/settings') {
+      if (req.method === 'POST' && ['/api/settings', '/api/save-restart'].includes(req.url)) {
+        if (restarting) return json(res, 409, { error: 'Restart already requested' });
         if (req.headers['content-type']?.split(';')[0] !== 'application/json')
           return json(res, 415, { error: 'JSON required' });
         let body = '';
@@ -67,6 +69,12 @@ export async function startWebUi({ env = process.env, envFile = path.resolve('.e
         }
         const changes = JSON.parse(body);
         await saveSettings(envFile, changes);
+        if (req.url === '/api/save-restart') {
+          restarting = true;
+          json(res, 200, { saved: true, restarting: true });
+          setTimeout(onRestart, 350);
+          return;
+        }
         return json(res, 200, { saved: true });
       }
       return json(res, 404, { error: 'Not found' });
